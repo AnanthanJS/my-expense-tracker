@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Sora', system-ui, -apple-system, sans-serif;
+  --font-text: 'Inter', system-ui, -apple-system, sans-serif;
+  --motion-instant: 100ms;
+  --motion-quick: 180ms;
+  --motion-standard: 260ms;
+  --motion-emphasised: 380ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth bar width/height transitions */
+.anim-bar {
+  transition: width var(--motion-emphasised) var(--ease-out), background-color var(--motion-quick) ease;
+}
+
+.anim-col {
+  transition: height var(--motion-emphasised) var(--ease-out), opacity var(--motion-quick) ease;
+  transform-origin: bottom;
+}
+
+@keyframes colGrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-col-grow {
+  transform-origin: bottom;
+  animation: colGrow var(--motion-emphasised) var(--ease-out) both;
+}
+
+/* Pressable tactile scale */
+.pressable-scale {
+  transition: transform var(--motion-instant) var(--ease-out), opacity var(--motion-quick) ease;
+}
+.pressable-scale:active {
+  transform: scale(0.97);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tabParallax {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scrimFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes attentionPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes checkDraw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp var(--motion-standard) var(--ease-out) backwards;
+}
+
+.animate-tab-in {
+  animation: tabParallax var(--motion-quick) var(--ease-out) backwards;
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp var(--motion-standard) var(--ease-out) backwards;
+}
+
+.animate-scrim-in {
+  animation: scrimFadeIn var(--motion-quick) var(--ease-out) both;
+}
+
+.animate-toast {
+  animation: toastEnter var(--motion-standard) var(--ease-out) both;
+}
+
+.animate-float {
+  animation: gentleFloat 3s ease-in-out infinite;
+}
+
+.animate-overdue-once {
+  animation: attentionPulse 380ms var(--ease-out) 2;
+}
+
+.animate-check-draw {
+  stroke-dasharray: 24;
+  animation: checkDraw 260ms var(--ease-out) both;
+}
+
+.skeleton-shimmer {
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-bar,
+  .anim-col,
+  .animate-col-grow,
+  .pressable-scale,
+  .animate-fade-up,
+  .animate-tab-in,
+  .animate-sheet-up,
+  .animate-scrim-in,
+  .animate-toast,
+  .animate-float,
+  .animate-overdue-once,
+  .animate-check-draw,
+  .skeleton-shimmer {
+    animation: none !important;
+    transition: none !important;
+  }
+}

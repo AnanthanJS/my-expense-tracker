@@ -1,0 +1,5 @@
+{
+  "name": "My Expense Tracker",
+  "description": "Your personal finance companion — track daily expenses, monthly budgets, recurring bills, analytics, and local JSON/CSV/PDF backups.",
+  "requestFramePermissions": []
+}

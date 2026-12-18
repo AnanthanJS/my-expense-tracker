@@ -1,34 +1,28 @@
 # My Expense Tracker
 
-A React Native and Expo expense tracker for everyday budgeting. The app helps you record expenses, monitor monthly budget progress, review category breakdowns, filter transaction history, and keep local JSON backups of your data.
+A local-first web expense tracker for everyday budgeting. Record expenses, track money lent and borrowed with contact tags, import bank CSV statements, configure auto-categorization rules, monitor income vs spend cashflow and savings goals, and back up everything locally.
 
 ## Features
 
-- Monthly dashboard with income, budget, spending, savings, and progress summary
-- Expense entry with description, amount, date, and custom categories
-- Recent expenses list with search, sorting, category filters, and price range filters
-- Active filter badge on the filter button
-- Category breakdown for the selected month
-- Settings for income, budget, currency, and categories
-- Unsaved settings protection when leaving the Settings tab
-- JSON export for structured backups
-- PDF export for readable reports
-- JSON import with merge or replace options
-- First-run user guide covering the main workflows
-- Automatic light and dark theme support
-- Local-first storage with AsyncStorage
+- Monthly dashboard with spending summary, income vs spend cashflow, savings goal progress, and loans needing attention
+- Expense entry with description, amount, date, categories, optional receipt attachment, recurrence rules, and optional contact/loan tagging
+- Contact tagging (`With`) and loan tracking (`I lent` / `I borrowed` with due dates and quick settle/reopen with Undo)
+- Dedicated `Loans` view grouping open balances per contact and settled loan history
+- Loans are excluded from spend totals across budgets, category limits, weekly pace, 6-month trends, and PDF totals
+- Recent expenses list with search (including contact names), date range (`From` / `To` / `Last 30 days`), category and price range filters, sorting, and multi-select bulk delete / category move
+- Bank CSV statement importer with column auto-detection, signed or Debit/Credit mode, rule-based auto-categorization, and preview
+- Categorization rules manager and category budgets editor in Settings
+- Monthly income, budget, savings goal, currency, and theme (System / Light / Dark) settings
+- Scoped export (`Visible` vs `All entries`) to JSON, CSV (including Contact/Loan columns), and printable PDF
+- Duplicate-safe JSON import with Merge or Replace options
+- Local-first storage in `localStorage` with schema versioning and `ErrorBoundary` recovery
 
 ## Tech Stack
 
-- Expo SDK 54
-- React 19
-- React Native 0.81
-- TypeScript
-- React Navigation
-- React Native Paper
-- AsyncStorage
-- Tabler React Native icons
-- Expo File System, Sharing, Document Picker, and Print for import/export
+- React 19 + TypeScript
+- Vite 6 + Tailwind CSS v4
+- Tabler Icons (`@tabler/icons-react`)
+- `localStorage` persistence (`SCHEMA_VERSION = 3`)
 
 ## Getting Started
 
@@ -38,125 +32,53 @@ Install dependencies:
 npm install
 ```
 
-Start Expo:
+Start the dev server on port 3000:
 
 ```bash
-npm start
+npm run dev
 ```
 
-Start with a clean Metro cache after dependency or native module changes:
+Build for production:
 
 ```bash
-npx expo start -c
-```
-
-Run on Android:
-
-```bash
-npm run android
-```
-
-Run on iOS:
-
-```bash
-npm run ios
-```
-
-Run on web:
-
-```bash
-npm run web
+npm run build
 ```
 
 ## Scripts
 
 ```bash
-npm start       # Start Expo
-npm run android # Build/run Android
-npm run ios     # Build/run iOS
-npm run web     # Start Expo web
-npm run lint    # Run ESLint
-```
-
-TypeScript check:
-
-```bash
-npx tsc --noEmit
+npm run dev         # Start Vite dev server
+npm run build       # Build production bundle
+npm run lint        # Run ESLint
+npx tsc --noEmit    # Run TypeScript typecheck
+npx tsx --test src/utils/expenseLogic.test.ts  # Run pure logic unit tests
 ```
 
 ## App Structure
 
 ```text
-App.tsx                         App shell, navigation, providers
-components/                     Shared UI components
-components/screens/             Home, Expenses, Settings, About screens
-context/AppContext.tsx          Global app state and persistence actions
-hooks/useAppTheme.ts            Light/dark theme hook
-constants/theme.ts              Theme colors, fonts, spacing, category colors
-utils/storage.ts                AsyncStorage models and persistence helpers
-utils/expenseTransfer.ts        JSON/PDF export and JSON import helpers
-utils/formatDate.ts             Date formatting helper
+src/App.tsx                         App shell, tabs, ErrorBoundary, providers
+src/components/                     Shared UI components, sheets, charts, loan cards
+src/components/screens/             Home, Expenses, Analytics, Settings, About, Rules, Budgets
+src/context/AppContext.tsx          Pure reducer & awaited async storage actions
+src/hooks/                          Theme, monthly stats, motion, toast hooks
+src/constants/                      Theme tokens, motion tokens, category icons/groups
+src/utils/                          Storage schema, loans, rules, CSV import, JSON/CSV/PDF transfer
 ```
 
 ## Data and Privacy
 
-All expenses and settings are stored locally on the device using AsyncStorage. The app does not require an account and does not send financial data to a server.
+All expenses, recurring rules, and settings stay locally in your browser's `localStorage`. The app does not require an account and sends zero data to a server.
 
-Stored data includes:
-
-- Expenses
-- Income and budget settings
-- Currency
-- Custom categories
-- First-run guide completion state
+- **Contact Privacy**: When you tag an expense or loan with a person, only the selected contact's display name snapshot (and optional device handle if picked from browser contacts) is saved on that expense entry. Your device contact list is never read in the background or stored in app storage.
+- **Stored data includes**: Expenses (with optional `contact` and `loan` fields), recurring bill rules, income/budget/savings goal, currency, theme, categories, category budgets/groups, and categorization rules.
 
 ## Export and Import
 
-The Recent Expenses screen includes three transfer actions:
+The **Expenses → Transfer** sheet and **About** screen support:
 
-- `JSON`: Exports the currently visible expenses as a structured backup file.
-- `PDF`: Exports the currently visible expenses as a readable report.
-- `Import`: Imports expenses from a JSON file.
-
-When importing JSON, the app asks whether to:
-
-- `Merge`: Add imported expenses to existing expenses.
-- `Replace`: Replace existing expenses with imported expenses.
-
-Imported expenses are validated before saving, and duplicate or missing IDs are normalized to avoid list rendering conflicts.
-
-## Filters
-
-The Expenses screen supports:
-
-- Search by description or category
-- Category filters
-- Minimum and maximum price filters
-- Sort by newest, oldest, high-to-low, or low-to-high
-
-When any filter is active, the filter button shows a badge with the number of active filter rules.
-
-## Settings Flow
-
-The Settings screen lets users edit:
-
-- Monthly income
-- Monthly budget
-- Currency symbol
-- Categories
-
-When settings have unsaved changes, an inline `Save All Changes` button appears below the settings content. If the user tries to navigate away without saving, the app shows a confirmation popup with:
-
-- `Save`
-- `Discard`
-- `Keep Editing`
-
-## Theme Support
-
-The app follows the device color scheme and supports both light and dark mode. Text, surfaces, borders, buttons, modals, snackbars, and error states use the shared theme palette.
-
-## Notes
-
-- PDF export is intended for readable reports.
-- JSON export/import is the recommended backup format because it preserves structured expense data.
-- After installing or changing Expo native modules, restart Metro with `npx expo start -c`.
+- **Export JSON**: Full structured backup (excludes large inline receipt images; preserves `hasReceipt`, contacts, loans, rules, and settings).
+- **Export CSV**: Includes `Date`, `Description`, `Category`, `Amount`, `Contact`, `Loan`, `Due date`, and `Settled on` columns.
+- **Export PDF**: Printable summary report with spend-only total (loans excluded from spend total and clearly labeled per row).
+- **Import Bank CSV**: Auto-maps columns, supports `Debit / Credit` or `Signed amount` formats, applies your keyword categorization rules, and deduplicates exact matches on import.
+- **Import JSON**: Validates amounts and dates strictly and lets you Merge (skipping duplicates) or Replace.
