@@ -22,6 +22,7 @@ import {
   resolveCategoryByRules,
 } from '../utils/expenseRules';
 import { triggerHaptic } from '../hooks/useMotion';
+import { syncAllWidgets } from '../widgets/widgetSync';
 
 /** What the repeat toggle on an expense form hands back. */
 export interface RecurrenceInput {
@@ -262,6 +263,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     void prepare();
   }, []);
+
+  useEffect(() => {
+    if (state.isLoading) return;
+    void syncAllWidgets(state.expenses, state.recurringExpenses, state.settings);
+  }, [state.isLoading, state.expenses, state.recurringExpenses, state.settings]);
 
   const showFeedback = useCallback(
     (message: string, type: FeedbackTone = 'success', onUndo?: () => void) => {

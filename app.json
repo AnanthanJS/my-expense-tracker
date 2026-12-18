@@ -2,6 +2,7 @@
   "expo": {
     "name": "My Expense Tracker",
     "slug": "my-expense-tracker",
+    "scheme": "expensetracker",
     "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -46,6 +47,53 @@
         "expo-contacts",
         {
           "contactsPermission": "Allow $(PRODUCT_NAME) to show your contacts when tagging expenses or loans."
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/sora/600SemiBold/Sora_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/sora/700Bold/Sora_700Bold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "MonthlySpendWidget",
+              "label": "Monthly Spend",
+              "description": "See this month's spending, budget progress, and quickly log an expense.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "QuickLogWidget",
+              "label": "Quick Add Expense",
+              "description": "Today's spend and a one-tap button to log a new expense.",
+              "minWidth": "140dp",
+              "minHeight": "52dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "LoansBillsWidget",
+              "label": "Loans & Bills",
+              "description": "Track open loans owed or due soon and upcoming recurring bills.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
         }
       ]
     ],

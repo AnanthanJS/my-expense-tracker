@@ -39,6 +39,11 @@ import {
   summarizeLoans,
   loansNeedingAttention,
 } from './loans';
+import {
+  buildWidgetSnapshot,
+  buildWidgetStatusSummary,
+  parseWidgetDeepLink,
+} from './widgetSnapshot';
 
 test('createUniqueId generates collision-free IDs in rapid sequence', () => {
   const ids = new Set(Array.from({ length: 200 }, () => createUniqueId('exp')));
@@ -455,4 +460,72 @@ test('selectHomeAttentionCards caps home attention cards at 2 and prioritizes ov
   assert.equal(status.upcoming.length, 1);
   assert.equal(status.hasOverdueBills, true);
   assert.equal(status.hasDueBills, false);
+});
+
+test('buildWidgetSnapshot aggregates month spend excluding loans, today spend, loans, and bills', () => {
+  const now = new Date(2026, 8, 10);
+  const expenses = [
+    { id: 'e1', description: 'Coffee', amount: 150, category: 'Food', date: '2026-09-10' },
+    { id: 'e2', description: 'Groceries', amount: 850, category: 'Food', date: '2026-09-04' },
+    { id: 'e3', description: 'Bus', amount: 200, category: 'Transport', date: '2026-09-03' },
+    {
+      id: 'l1',
+      description: 'Lent to Maya',
+      amount: 1200,
+      category: 'Other',
+      date: '2026-09-05',
+      contact: { name: 'Maya' },
+      loan: { direction: 'lent' as const, dueDate: '2026-09-09' },
+    },
+    { id: 'old', description: 'August', amount: 500, category: 'Food', date: '2026-08-20' },
+  ];
+  const recurring = [
+    {
+      id: 'r1',
+      description: 'Rent',
+      amount: 12000,
+      category: 'Bills',
+      frequency: 'monthly' as const,
+      nextDueDate: '2026-09-10',
+      isVariableAmount: false,
+    },
+  ];
+  const snapshot = buildWidgetSnapshot(
+    expenses,
+    recurring,
+    { ...defaultSettings, budget: '2000', currency: '₹' },
+    now,
+  );
+
+  assert.equal(snapshot.monthLabel, 'Sep 2026');
+  assert.equal(snapshot.monthSpent, 1200);
+  assert.equal(snapshot.monthCount, 3);
+  assert.equal(snapshot.todaySpent, 150);
+  assert.equal(snapshot.remaining, 800);
+  assert.equal(snapshot.overBudget, false);
+  assert.equal(snapshot.topCategory?.name, 'Food');
+  assert.equal(snapshot.overdueLoansCount, 1);
+  assert.equal(snapshot.totalLent, 1200);
+  assert.equal(snapshot.upcomingBillsCount, 1);
+  assert.ok(snapshot.topLoanSummary?.includes('Maya'));
+  assert.ok(snapshot.topBillSummary?.includes('Rent'));
+  assert.equal(buildWidgetStatusSummary(snapshot), '₹800 left of ₹2,000');
+});
+
+test('parseWidgetDeepLink maps custom widget URIs to navigation targets', () => {
+  assert.deepEqual(parseWidgetDeepLink('expensetracker://add-expense'), {
+    tab: 'Home',
+    openAddExpense: true,
+  });
+  assert.deepEqual(parseWidgetDeepLink('expensetracker://loans'), {
+    tab: 'Expenses',
+    initialTab: 'loans',
+  });
+  assert.deepEqual(parseWidgetDeepLink('expensetracker://recurring'), {
+    tab: 'Expenses',
+    initialTab: 'recurring',
+  });
+  assert.deepEqual(parseWidgetDeepLink('expensetracker://home'), { tab: 'Home' });
+  assert.equal(parseWidgetDeepLink('https://example.com'), null);
+  assert.equal(parseWidgetDeepLink(null), null);
 });

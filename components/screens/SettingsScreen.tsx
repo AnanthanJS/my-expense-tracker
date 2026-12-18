@@ -2,7 +2,14 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { View, Text, StyleSheet, TextInput, ScrollView, Modal, BackHandler } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { contentExiting, rowEntering } from '../../constants/motion';
-import { IconCheck, IconChevronRight, IconInfoCircle, IconWand, IconX } from '@tabler/icons-react-native';
+import {
+  IconCheck,
+  IconChevronRight,
+  IconInfoCircle,
+  IconLayoutGrid,
+  IconWand,
+  IconX,
+} from '@tabler/icons-react-native';
 import {
   SPACING,
   GUTTER,
@@ -22,6 +29,7 @@ import type { ThemePreference, Settings } from '../../utils/storage';
 import AboutScreen from './AboutScreen';
 import CategorizationRulesScreen from './CategorizationRulesScreen';
 import CategoryBudgetsScreen from './CategoryBudgetsScreen';
+import WidgetsScreen from './WidgetsScreen';
 import CategoryEditSheet from '../CategoryEditSheet';
 import type { CategoryDraft } from '../CategoryEditSheet';
 import PressableScale from '../PressableScale';
@@ -46,7 +54,7 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 const SAVE_DEBOUNCE_MS = 600;
 const cleanAmount = (raw: string) => raw.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
 
-type SubScreen = 'categories' | 'rules' | 'about' | null;
+type SubScreen = 'categories' | 'rules' | 'widgets' | 'about' | null;
 
 const SettingsScreen: React.FC = () => {
   const {
@@ -293,6 +301,10 @@ const SettingsScreen: React.FC = () => {
     );
   }
 
+  if (subScreen === 'widgets') {
+    return <WidgetsScreen onBack={() => setSubScreen(null)} />;
+  }
+
   if (subScreen === 'about') {
     return <AboutScreen onBack={() => setSubScreen(null)} />;
   }
@@ -520,6 +532,28 @@ const SettingsScreen: React.FC = () => {
                 {ruleCount === 0
                   ? 'Auto-assign categories by keyword'
                   : `${ruleCount} rule${ruleCount === 1 ? '' : 's'} · apply to history`}
+              </Text>
+            </View>
+            <IconChevronRight size={22} color={colors.textDim} strokeWidth={2} />
+          </PressableScale>
+
+          {/* ── Home screen widgets ── */}
+          <PressableScale
+            style={[
+              styles.card,
+              cardElevation,
+              styles.navCard,
+              { backgroundColor: glass.card, borderColor: glass.border },
+            ]}
+            onPress={() => setSubScreen('widgets')}
+            accessibilityRole="button"
+            accessibilityLabel="Home screen widgets"
+          >
+            <IconLayoutGrid size={22} color={colors.primary} strokeWidth={2} />
+            <View style={styles.navText}>
+              <Text style={[styles.navTitle, { color: colors.text }]}>Home screen widgets</Text>
+              <Text style={[styles.navSub, { color: colors.textDim }]}>
+                Preview &amp; pin Monthly Spend, Quick Add, or Loans &amp; Bills
               </Text>
             </View>
             <IconChevronRight size={22} color={colors.textDim} strokeWidth={2} />

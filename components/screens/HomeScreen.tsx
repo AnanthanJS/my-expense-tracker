@@ -1,8 +1,8 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useNavigation } from '@react-navigation/native';
-import type { NavigationProp, ParamListBase } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NavigationProp, ParamListBase, RouteProp } from '@react-navigation/native';
 import { IconPlus, IconReceipt2 } from '@tabler/icons-react-native';
 import { SPACING, GUTTER, GLASS, TEXT, RADII, getElevation } from '../../constants/theme';
 import { rowEntering } from '../../constants/motion';
@@ -53,10 +53,21 @@ const HomeScreen: React.FC = () => {
   const fabElevation = getElevation('lg', isDark);
   const navbarHeight = useNavbarHeight();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  const route = useRoute<RouteProp<ParamListBase, 'Home'>>();
   const { announceSaved, announceFailed } = useExpenseToast();
 
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
+  const handledAddTokenRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const token = (route.params as { openAddAt?: number } | undefined)?.openAddAt;
+    if (typeof token === 'number' && token > 0 && handledAddTokenRef.current !== token) {
+      handledAddTokenRef.current = token;
+      setEditing(null);
+      setIsFormVisible(true);
+    }
+  }, [route.params]);
 
   const stats = useMonthlyStats(expenses, selectedDate);
   const budget = useMemo(() => parseFloat(settings.budget) || 0, [settings.budget]);

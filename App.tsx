@@ -5,9 +5,14 @@ import {
   StatusBar,
   ActivityIndicator,
   Platform,
+  Linking,
 } from 'react-native';
 
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  createNavigationContainerRef,
+  type ParamListBase,
+} from '@react-navigation/native';
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
 import { Provider as PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider, useSafeAreaInsets, initialWindowMetrics } from 'react-native-safe-area-context';
@@ -30,6 +35,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { useAppTheme } from './hooks/useAppTheme';
 import { ToastProvider } from './providers/ToastProvider';
 import ToastBridge from './providers/ToastBridge';
+import { parseWidgetDeepLink, type WidgetRouteTarget } from './utils/widgetSnapshot';
 
 import BottomNavBar from './components/BottomNavBar';
 import MainHeader from './components/MainHeader';
@@ -88,10 +94,44 @@ const SettingsWithHeader = () => (
   </Suspense>
 );
 
-function AppContent() {
+const navigationRef = createNavigationContainerRef<ParamListBase>();
+
+function navigateToWidgetTarget(target: WidgetRouteTarget): void {
+  if (!navigationRef.isReady()) return;
+  if (target.tab === 'Home') {
+    navigationRef.navigate('Home', target.openAddExpense ? { openAddAt: Date.now() } : undefined);
+  } else if (target.tab === 'Expenses') {
+    navigationRef.navigate('Expenses', { initialTab: target.initialTab });
+  } else {
+    navigationRef.navigate('Analytics');
+  }
+}
+
+function AppContent({ navReady }: { navReady: boolean }) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { isLoading } = useApp();
+
+  useEffect(() => {
+    if (isLoading || !navReady) return;
+    let active = true;
+
+    const handleUrl = (url: string | null) => {
+      if (!active) return;
+      const target = parseWidgetDeepLink(url);
+      if (target) navigateToWidgetTarget(target);
+    };
+
+    Linking.getInitialURL()
+      .then((initialUrl) => handleUrl(initialUrl))
+      .catch(() => {});
+
+    const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, [isLoading, navReady]);
 
   if (isLoading) {
     return (
@@ -129,6 +169,7 @@ function AppContent() {
 
 function ThemedRoot() {
   const { isDark, colors, paperTheme } = useAppTheme();
+  const [navReady, setNavReady] = useState(false);
 
   return (
     <PaperProvider theme={paperTheme}>
@@ -141,6 +182,8 @@ function ThemedRoot() {
             translucent
           />
           <NavigationContainer
+            ref={navigationRef}
+            onReady={() => setNavReady(true)}
             theme={{
               dark: isDark,
               colors: {
@@ -161,7 +204,7 @@ function ThemedRoot() {
               }),
             }}
           >
-            <AppContent />
+            <AppContent navReady={navReady} />
           </NavigationContainer>
         </View>
       </ToastProvider>
