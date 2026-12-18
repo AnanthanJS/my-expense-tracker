@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.3.0...v1.4.0) (2026-12-18)
+
+### Features
+
+* **widgets:** add Android home screen widgets and deep linking support ([be90cbb](https://github.com/AnanthanJS/my-expense-tracker/commit/be90cbb85fedde67c0f28ef73d72bf3884d8fd69))
+
 ## [1.3.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.2.0...v1.3.0) (2026-09-18)
 
 ### Features
