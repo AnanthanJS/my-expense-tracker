@@ -46,7 +46,7 @@ Plus 8 capability gaps (**U1–U8**) below.
 
 ## P0 — Data integrity
 
-### [x] F1. Success toast is shown for writes that may have failed
+### [ ] F1. Success toast is shown for writes that may have failed
 
 `context/AppContext.tsx:140–175` · `utils/storage.ts:50–57, 76–83`
 
@@ -81,7 +81,7 @@ creator, and only then show the success message.
 
 ---
 
-### [x] F2. Side effects inside the reducer
+### [ ] F2. Side effects inside the reducer
 
 `context/AppContext.tsx:43, 48, 64, 68, 73`
 
@@ -106,7 +106,7 @@ Reducers must be pure. Consequences:
 
 ---
 
-### [x] F3. ✅ Date stored in UTC, read back in local → off-by-one day
+### [ ] F3. ✅ Date stored in UTC, read back in local → off-by-one day
 
 `components/ExpenseForm.tsx:35`
 
@@ -140,7 +140,7 @@ const local = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${St
 
 ---
 
-### [x] F4. ✅ Month filter buckets expenses into the wrong month
+### [ ] F4. ✅ Month filter buckets expenses into the wrong month
 
 `components/screens/HomeScreen.tsx:34–41`
 
@@ -167,7 +167,7 @@ parts), or compare on the `YYYY-MM` string prefix and avoid `Date` entirely.
 
 ## P1 — User-visible wrong behavior
 
-### [x] F5. ✅ `formatDate` renders `NaN undefined NaN`
+### [ ] F5. ✅ `formatDate` renders `NaN undefined NaN`
 
 `utils/formatDate.ts:6–9`
 
@@ -197,7 +197,7 @@ date in `handleSubmit`; ideally replace the field with a picker (UI item **#18**
 
 ---
 
-### [x] F6. ✅ Settings accepts non-numeric income and budget
+### [ ] F6. ✅ Settings accepts non-numeric income and budget
 
 `components/screens/SettingsScreen.tsx:88–91`
 
@@ -229,7 +229,7 @@ and negatives with an inline message.
 
 ---
 
-### [x] F7. ✅ `budget = 0` renders `Infinity%`
+### [ ] F7. ✅ `budget = 0` renders `Infinity%`
 
 `components/SummaryCard.tsx:22`
 
@@ -244,7 +244,7 @@ No zero guard. Reachable via F6, or by simply setting the budget to `0`.
 
 ---
 
-### [x] F8. ✅ Expense amount accepts negative and malformed values
+### [ ] F8. ✅ Expense amount accepts negative and malformed values
 
 `components/ExpenseForm.tsx:47–50`
 
@@ -260,7 +260,7 @@ inline rather than via toast.
 
 ---
 
-### [x] F9. Re-importing the same file duplicates every expense
+### [ ] F9. Re-importing the same file duplicates every expense
 
 `context/AppContext.tsx:51–66`
 
@@ -294,7 +294,7 @@ merging, and report `N added, M skipped as duplicates` in the confirmation.
 
 ---
 
-### [x] F10. Import rewrites dates to full ISO → two formats coexist
+### [ ] F10. Import rewrites dates to full ISO → two formats coexist
 
 `utils/expenseTransfer.ts:51–53`
 
@@ -313,7 +313,7 @@ negative-offset zones (F4) and the two formats sort and compare inconsistently.
 
 ---
 
-### [x] F11. ✅ `Number("")` and `Number("Infinity")` pass the import gate
+### [ ] F11. ✅ `Number("")` and `Number("Infinity")` pass the import gate
 
 `utils/expenseTransfer.ts:35, 41`
 
@@ -338,7 +338,7 @@ a versioned envelope — this one gate is the weak link.
 
 ---
 
-### [x] F12. ID collision on rapid add → delete removes both rows
+### [ ] F12. ID collision on rapid add → delete removes both rows
 
 `context/AppContext.tsx:142` — `id: Date.now().toString()`
 
@@ -355,7 +355,7 @@ guarantee is accidental.
 
 ---
 
-### [x] F13. ErrorBoundary "Try Again" can loop forever
+### [ ] F13. ErrorBoundary "Try Again" can loop forever
 
 `components/ErrorBoundary.tsx:33–35`
 
@@ -376,7 +376,7 @@ report it.
 
 ## P2 — Rough edges
 
-### [x] F14. Swipe bypasses the unsaved-settings guard *(resolved in web app via debounced auto-save + unmount flush)*
+### [ ] F14. Swipe bypasses the unsaved-settings guard
 
 The guard lives only in `BottomNavBar.handlePress`
 (`components/BottomNavBar.tsx:69–73`), but `App.tsx` sets `swipeEnabled: true`.
@@ -388,7 +388,7 @@ go through one guard.
 
 ---
 
-### [x] F15. `MonthPicker` "today" is computed once at mount
+### [ ] F15. `MonthPicker` "today" is computed once at mount
 
 `components/MonthPicker.tsx:34` — `useMemo(() => new Date(), [])`
 
@@ -397,7 +397,7 @@ stale if the app stays open across midnight or a month rollover.
 
 ---
 
-### [x] F16. Month navigation has no bounds
+### [ ] F16. Month navigation has no bounds
 
 `handleNext` increments forever — you can wander to December 2099 through empty
 months with no indication you have left useful territory.
@@ -406,7 +406,7 @@ months with no indication you have left useful territory.
 
 ---
 
-### [x] F17. ✅ Number formatting differs within one screen
+### [ ] F17. ✅ Number formatting differs within one screen
 
 `SummaryCard` uses `toLocaleString()`; the Home stat cards use raw `.toFixed(0)`.
 Verified for `123456`:
@@ -423,7 +423,7 @@ Two formats for the same currency, stacked vertically on one screen.
 
 ---
 
-### [x] F18. Expense dated outside the viewed month silently vanishes
+### [ ] F18. Expense dated outside the viewed month silently vanishes
 
 `ExpenseForm` lets you enter any date; `HomeScreen` shows only `selectedDate`'s
 month. Adding a back-dated expense while viewing September shows *"Expense added
@@ -434,7 +434,7 @@ successfully!"* and then nothing appears — the row is real but filtered out.
 
 ---
 
-### [x] F19. Android JSON picker may gray out valid files
+### [ ] F19. Android JSON picker may gray out valid files
 
 `utils/expenseTransfer.ts:175` — `type: 'application/json'`
 
@@ -446,7 +446,7 @@ existing content validation in `readExpensesFromJson`, which is already strict.
 
 ---
 
-### [x] F20. `loadExpenses` does no shape validation
+### [ ] F20. `loadExpenses` does no shape validation
 
 `utils/storage.ts:40–48` — `JSON.parse(jsonValue)` is returned directly as
 `Expense[]` with no runtime check. A corrupt or externally-modified store yields
@@ -463,25 +463,25 @@ load, dropping invalid rows rather than trusting the store.
 
 ## Capability gaps
 
-### [x] U1. `GAP` No expense editing — the biggest usability hole
+### [ ] U1. `GAP` No expense editing — the biggest usability hole
 
 Expenses can only be added and deleted; tapping a row does nothing. Correcting a
 typo'd amount or a miscategorized entry means deleting and re-entering it from
 scratch, which (given F12) is also the path most likely to hit an id collision.
 For an expense tracker this is the single highest-value addition.
 
-### [x] U2. `GAP` No delete confirmation and no undo
+### [ ] U2. `GAP` No delete confirmation and no undo
 
 One tap, instant, irreversible, on both list screens. The global `Snackbar` in
 `App.tsx` is the natural host for an undo action. *(Also tracked as UI item #23.)*
 
-### [x] U3. `GAP` No date or month filter on the Expenses screen
+### [ ] U3. `GAP` No date or month filter on the Expenses screen
 
 The filter sheet offers sort, price range, and category — but not a date range,
 so there is no way to ask "what did I spend in July". The Home month picker does
 not affect this screen.
 
-### [x] U4. `GAP` Export scope is ambiguous
+### [ ] U4. `GAP` Export scope is ambiguous
 
 Export writes the **currently filtered view**, not the full dataset. That is a
 defensible choice and the onboarding mentions it, but with a filter active the
@@ -489,7 +489,7 @@ user gets a partial "backup" from a button labeled `JSON`.
 
 **Fix** — label it *"Export visible (N)"*, or offer both scopes.
 
-### [x] U5. `GAP` Money is modeled as strings
+### [ ] U5. `GAP` Money is modeled as strings
 
 `Settings.income` and `Settings.budget` are `string`, re-parsed with `parseFloat`
 at every use site — the direct cause of F6 and F7. Amounts are also floats, so
@@ -498,7 +498,7 @@ currency arithmetic accumulates binary rounding error over many entries.
 **Fix** — store numbers (ideally minor units / paise as integers) and format at
 the edge.
 
-### [x] U6. `GAP` Deleting a category orphans its expenses
+### [ ] U6. `GAP` Deleting a category orphans its expenses
 
 `handleRemoveCategory` drops the name from `settings.categories`, but existing
 expenses keep the old string. Those rows can no longer be filtered by category
@@ -507,11 +507,11 @@ they become unreachable through the UI. There is also no rename.
 
 **Fix** — on delete, offer to reassign affected expenses; add rename.
 
-### [x] U7. `GAP` No way to clear all data
+### [ ] U7. `GAP` No way to clear all data
 
 No reset control anywhere. Needed for F13 recovery and for handing the device on.
 
-### [x] U8. `GAP` Search is unthrottled
+### [ ] U8. `GAP` Search is unthrottled
 
 `RecentExpensesScreen` recomputes filter **and re-sorts the entire array** on
 every keystroke. Fine at a few hundred rows, degrading beyond that.
@@ -586,8 +586,8 @@ Reproduced against the real code paths on 2026-09-12. `tsc --noEmit` and
 
 | Severity | Total | Done |
 |---|---|---|
-| P0 — data integrity | 4 | 4 |
-| P1 — wrong behavior | 9 | 9 |
-| P2 — rough edges | 7 | 7 |
-| GAP — capability | 8 | 8 |
-| **Total** | **28** | **28** |
+| P0 — data integrity | 4 | 0 |
+| P1 — wrong behavior | 9 | 0 |
+| P2 — rough edges | 7 | 0 |
+| GAP — capability | 8 | 0 |
+| **Total** | **28** | **0** |

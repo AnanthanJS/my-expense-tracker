@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { COLORS, tint } from '../src/constants/theme';
+import { COLORS, tint } from '../constants/colors';
 
 function hexToRgb(hex) {
   const clean = hex.replace('#', '');
