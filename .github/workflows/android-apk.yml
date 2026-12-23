@@ -1,0 +1,99 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Capture app version
+        id: app_version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "value=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Prebuild Android project
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build arm64-v8a release APK
+        working-directory: android
+        shell: bash
+        run: |
+          ulimit -n 65536 || true
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: Prepare APK asset
+        shell: bash
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk my-expense-tracker-arm64.apk
+          ls -lh my-expense-tracker-arm64.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-expense-tracker-v${{ steps.app_version.outputs.value }}-arm64-apk
+          path: my-expense-tracker-arm64.apk
+          retention-days: 30
+
+      - name: Publish APK to GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.app_version.outputs.value }}
+        shell: bash
+        run: |
+          TAG="latest-apk"
+          APK_FILE="my-expense-tracker-arm64.apk"
+          NOTES=$(printf 'Automated Android test APK built from commit `%s` on `main`.\n\n- **Version:** `v%s`\n- **ABI:** `arm64-v8a` (modern 64-bit Android phones)\n- **Signing:** Android debug keystore (for testing only)\n' "${GITHUB_SHA::7}" "${VERSION}")
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "Latest Android Test APK (v${VERSION})" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA" \
+              --prerelease
+            gh release upload "$TAG" "$APK_FILE" --clobber
+          else
+            gh release create "$TAG" "$APK_FILE" \
+              --target "$GITHUB_SHA" \
+              --prerelease \
+              --title "Latest Android Test APK (v${VERSION})" \
+              --notes "$NOTES"
+          fi
