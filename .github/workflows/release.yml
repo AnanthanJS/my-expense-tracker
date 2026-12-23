@@ -30,7 +30,9 @@ jobs:
       - name: Capture current version
         id: version_before
         shell: bash
-        run: echo "value=$(node -p 'require(\"./package.json\").version')" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "value=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Run lint
         run: npm run lint
@@ -51,7 +53,9 @@ jobs:
       - name: Capture released version
         id: version_after
         shell: bash
-        run: echo "value=$(node -p 'require(\"./package.json\").version')" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "value=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Setup Expo and EAS
         if: steps.version_before.outputs.value != steps.version_after.outputs.value
