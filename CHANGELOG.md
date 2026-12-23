@@ -1,3 +1,9 @@
+## [1.4.1](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.4.0...v1.4.1) (2026-12-23)
+
+### Bug Fixes
+
+* **build:** remove duplicate babel.config.cjs, drop bun.lock, declare worklets, fix CI version check ([9d0f5b1](https://github.com/AnanthanJS/my-expense-tracker/commit/9d0f5b1a39c1626945ce16b23d4197baf308a33d))
+
 ## [1.4.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.3.0...v1.4.0) (2026-12-18)
 
 ### Features
