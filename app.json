@@ -71,6 +71,7 @@
               "maxResizeWidth": "350dp",
               "maxResizeHeight": "340dp",
               "resizeMode": "vertical",
+              "previewImage": "./assets/widget-preview/monthly-spend.png",
               "updatePeriodMillis": 1800000
             },
             {
@@ -84,6 +85,7 @@
               "maxResizeWidth": "350dp",
               "maxResizeHeight": "170dp",
               "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widget-preview/quick-log.png",
               "updatePeriodMillis": 1800000
             },
             {
@@ -97,6 +99,7 @@
               "maxResizeWidth": "350dp",
               "maxResizeHeight": "340dp",
               "resizeMode": "vertical",
+              "previewImage": "./assets/widget-preview/loans-bills.png",
               "updatePeriodMillis": 1800000
             },
             {
@@ -110,6 +113,7 @@
               "maxResizeWidth": "170dp",
               "maxResizeHeight": "170dp",
               "resizeMode": "none",
+              "previewImage": "./assets/widget-preview/budget-gauge.png",
               "updatePeriodMillis": 1800000
             },
             {
@@ -123,6 +127,7 @@
               "maxResizeWidth": "350dp",
               "maxResizeHeight": "320dp",
               "resizeMode": "vertical",
+              "previewImage": "./assets/widget-preview/recent-expenses.png",
               "updatePeriodMillis": 1800000
             },
             {
@@ -136,6 +141,7 @@
               "maxResizeWidth": "350dp",
               "maxResizeHeight": "170dp",
               "resizeMode": "none",
+              "previewImage": "./assets/widget-preview/weekly-chart.png",
               "updatePeriodMillis": 1800000
             }
           ]
