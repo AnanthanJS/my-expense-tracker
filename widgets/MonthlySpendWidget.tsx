@@ -78,9 +78,9 @@ export const MonthlySpendWidget: React.FC<MonthlySpendWidgetProps> = ({
   const squareAddButton = (
     <FlexWidget
       style={{
-        width: 40,
-        height: 40,
-        borderRadius: 12,
+        width: 36,
+        height: 36,
+        borderRadius: 11,
         backgroundColor: p.primary,
         alignItems: 'center',
         justifyContent: 'center',
@@ -89,7 +89,7 @@ export const MonthlySpendWidget: React.FC<MonthlySpendWidgetProps> = ({
       clickActionData={{ uri: WIDGET_URIS.quickAdd }}
       accessibilityLabel="Quick add expense"
     >
-      <SvgWidget svg={plusSvg} style={{ width: 16, height: 16 }} />
+      <SvgWidget svg={plusSvg} style={{ width: 15, height: 15 }} />
     </FlexWidget>
   );
 
@@ -104,7 +104,8 @@ export const MonthlySpendWidget: React.FC<MonthlySpendWidgetProps> = ({
           borderRadius: 22,
           borderWidth: 1,
           borderColor: p.border,
-          padding: 16,
+          paddingHorizontal: 15,
+          paddingVertical: 13,
           flexDirection: 'column',
           justifyContent: 'space-between',
         }}
@@ -120,46 +121,47 @@ export const MonthlySpendWidget: React.FC<MonthlySpendWidgetProps> = ({
             alignItems: 'center',
           }}
         >
-          <TextWidget
-            text={`${snapshot.monthName} spend`}
-            style={{
-              fontFamily: WIDGET_FONTS.textMedium,
-              fontSize: 13,
-              color: p.textDim,
-            }}
-            maxLines={1}
-          />
-          {squareAddButton}
-        </FlexWidget>
-
-        <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 4 }}>
-          <TextWidget
-            text={formatCurrencyCompact(snapshot.monthSpent, snapshot.currency)}
-            style={{
-              fontFamily: WIDGET_FONTS.displayBold,
-              fontSize: 28,
-              color: p.text,
-              marginRight: 8,
-            }}
-            maxLines={1}
-          />
-          {snapshot.budget > 0 && (
+          <FlexWidget style={{ flexDirection: 'column' }}>
             <TextWidget
-              text={`of ${formatCurrencyCompact(snapshot.budget, snapshot.currency)}`}
+              text={`${snapshot.monthName} spend`}
               style={{
-                fontFamily: WIDGET_FONTS.textRegular,
-                fontSize: 13,
+                fontFamily: WIDGET_FONTS.textMedium,
+                fontSize: 12,
                 color: p.textDim,
               }}
               maxLines={1}
             />
-          )}
+            <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+              <TextWidget
+                text={formatCurrencyCompact(snapshot.monthSpent, snapshot.currency)}
+                style={{
+                  fontFamily: WIDGET_FONTS.displayBold,
+                  fontSize: 24,
+                  color: p.text,
+                  marginRight: 7,
+                }}
+                maxLines={1}
+              />
+              {snapshot.budget > 0 && (
+                <TextWidget
+                  text={`of ${formatCurrencyCompact(snapshot.budget, snapshot.currency)}`}
+                  style={{
+                    fontFamily: WIDGET_FONTS.textRegular,
+                    fontSize: 12,
+                    color: p.textDim,
+                  }}
+                  maxLines={1}
+                />
+              )}
+            </FlexWidget>
+          </FlexWidget>
+          {squareAddButton}
         </FlexWidget>
 
-        <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>
+        <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', marginTop: 6 }}>
           <SvgWidget
             svg={progressSvg}
-            style={{ width: 'match_parent', height: 8, marginBottom: 8 }}
+            style={{ width: 'match_parent', height: 7, marginBottom: 6 }}
           />
           <FlexWidget
             style={{
@@ -171,12 +173,12 @@ export const MonthlySpendWidget: React.FC<MonthlySpendWidgetProps> = ({
           >
             <TextWidget
               text={usedLabel}
-              style={{ fontFamily: WIDGET_FONTS.textMedium, fontSize: 12, color: p.textDim }}
+              style={{ fontFamily: WIDGET_FONTS.textMedium, fontSize: 11, color: p.textDim }}
               maxLines={1}
             />
             <TextWidget
               text={paceLabel}
-              style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 12, color: paceColor }}
+              style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 11, color: paceColor }}
               maxLines={1}
             />
           </FlexWidget>

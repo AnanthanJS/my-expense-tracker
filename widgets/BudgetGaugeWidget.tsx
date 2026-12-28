@@ -34,16 +34,16 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
       ? p.warningText
       : p.text;
 
-  const ringSize = Math.max(76, Math.min(96, Math.min(width, height) - 52));
+  const ringSize = Math.max(62, Math.min(82, Math.min(width, height) - 68));
   const rawPct = snapshot.budget > 0 ? Math.round((snapshot.monthSpent / snapshot.budget) * 100) : 0;
   const ringSvg = buildBudgetRingSvg(
     snapshot.budget > 0 ? snapshot.budgetRatio : 0,
     ringColor,
     p.surfaceMuted,
     ringSize,
-    10,
+    8,
   );
-  const plusSvg = buildPlusSvg(p.onPrimary, 14);
+  const plusSvg = buildPlusSvg(p.onPrimary, 13);
   const pctText = snapshot.budget > 0 ? `${rawPct}%` : '—';
   const amountText =
     snapshot.budget > 0
@@ -61,7 +61,7 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
         borderRadius: 22,
         borderWidth: 1,
         borderColor: p.border,
-        padding: 13,
+        padding: 11,
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -71,7 +71,7 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
       accessibilityLabel={`Budget gauge ${pctText}, ${amountText} ${subText}`}
     >
       {/* Centered progress ring */}
-      <FlexWidget style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <FlexWidget style={{ width: ringSize, height: ringSize, alignItems: 'center', justifyContent: 'center' }}>
         <OverlapWidget style={{ width: ringSize, height: ringSize }}>
           <SvgWidget svg={ringSvg} style={{ width: ringSize, height: ringSize }} />
           <FlexWidget
@@ -86,7 +86,7 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
               text={pctText}
               style={{
                 fontFamily: WIDGET_FONTS.displayBold,
-                fontSize: 20,
+                fontSize: 18,
                 color: p.text,
               }}
               maxLines={1}
@@ -102,15 +102,15 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginTop: 6,
+          marginTop: 4,
         }}
       >
-        <FlexWidget style={{ flexDirection: 'column', marginRight: 6 }}>
+        <FlexWidget style={{ flexDirection: 'column', marginRight: 4 }}>
           <TextWidget
             text={amountText}
             style={{
               fontFamily: WIDGET_FONTS.displaySemiBold,
-              fontSize: 13,
+              fontSize: 12,
               color: amountColor,
             }}
             maxLines={1}
@@ -119,7 +119,7 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
             text={subText}
             style={{
               fontFamily: WIDGET_FONTS.textRegular,
-              fontSize: 11,
+              fontSize: 10,
               color: p.textDim,
             }}
             maxLines={1}
@@ -128,9 +128,9 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
 
         <FlexWidget
           style={{
-            width: 34,
-            height: 34,
-            borderRadius: 11,
+            width: 32,
+            height: 32,
+            borderRadius: 10,
             backgroundColor: p.primary,
             alignItems: 'center',
             justifyContent: 'center',
@@ -139,7 +139,7 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
           clickActionData={{ uri: WIDGET_URIS.quickAdd }}
           accessibilityLabel="Quick add expense"
         >
-          <SvgWidget svg={plusSvg} style={{ width: 14, height: 14 }} />
+          <SvgWidget svg={plusSvg} style={{ width: 13, height: 13 }} />
         </FlexWidget>
       </FlexWidget>
     </FlexWidget>

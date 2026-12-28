@@ -17,7 +17,7 @@ export const RecentExpensesWidget: React.FC<RecentExpensesWidgetProps> = ({
 }) => {
   const p = getWidgetPalette(isDark);
   const plusSvg = buildPlusSvg(p.onPrimary, 11);
-  const maxRows = height >= 245 ? 6 : height >= 190 ? 5 : height >= 155 ? 4 : 3;
+  const maxRows = height >= 265 ? 6 : height >= 225 ? 5 : height >= 175 ? 4 : 3;
   const rows = snapshot.recentExpenses.slice(0, maxRows);
 
   return (
@@ -29,7 +29,8 @@ export const RecentExpensesWidget: React.FC<RecentExpensesWidgetProps> = ({
         borderRadius: 22,
         borderWidth: 1,
         borderColor: p.border,
-        padding: 16,
+        paddingHorizontal: 15,
+        paddingVertical: 14,
         flexDirection: 'column',
         justifyContent: 'space-between',
       }}
@@ -44,7 +45,7 @@ export const RecentExpensesWidget: React.FC<RecentExpensesWidgetProps> = ({
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: 8,
+          marginBottom: 6,
         }}
       >
         <TextWidget
@@ -63,8 +64,8 @@ export const RecentExpensesWidget: React.FC<RecentExpensesWidgetProps> = ({
             alignItems: 'center',
             backgroundColor: p.primary,
             borderRadius: 999,
-            paddingHorizontal: 14,
-            paddingVertical: 8,
+            paddingHorizontal: 13,
+            paddingVertical: 6,
           }}
           clickAction="OPEN_URI"
           clickActionData={{ uri: WIDGET_URIS.quickAdd }}

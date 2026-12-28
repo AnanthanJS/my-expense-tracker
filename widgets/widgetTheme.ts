@@ -158,7 +158,7 @@ export function buildBudgetRingSvg(
 ): string {
   const clamped = Math.max(0, Math.min(1, ratio));
   const half = size / 2;
-  const r = half - strokeWidth / 2 - 1;
+  const r = half - strokeWidth / 2 - 2;
   const circumference = 2 * Math.PI * r;
   const dashOffset = circumference * (1 - clamped);
 

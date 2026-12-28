@@ -18,8 +18,8 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
   height = 140,
 }) => {
   const p = getWidgetPalette(isDark);
-  const chartWidth = Math.max(180, Math.round(width - 32));
-  const chartHeight = Math.max(54, Math.min(72, height - 76));
+  const chartWidth = Math.max(180, Math.round(width - 30));
+  const chartHeight = Math.max(46, Math.min(60, height - 88));
   const chartSvg = buildWeeklyBarChartSvg(
     snapshot.last7Days,
     p.textDim,
@@ -40,7 +40,8 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
         borderRadius: 22,
         borderWidth: 1,
         borderColor: p.border,
-        padding: 16,
+        paddingHorizontal: 15,
+        paddingVertical: 13,
         flexDirection: 'column',
         justifyContent: 'space-between',
       }}
@@ -62,7 +63,7 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
             text={formatCurrencyCompact(snapshot.weeklyTotal, snapshot.currency)}
             style={{
               fontFamily: WIDGET_FONTS.displayBold,
-              fontSize: 22,
+              fontSize: 21,
               color: p.text,
               marginRight: 7,
             }}
@@ -83,14 +84,14 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
       </FlexWidget>
 
       {/* 7-day bar chart with dashed average line */}
-      <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', marginTop: 6 }}>
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', marginTop: 4 }}>
         <SvgWidget svg={chartSvg} style={{ width: 'match_parent', height: chartHeight }} />
         <FlexWidget
           style={{
             width: 'match_parent',
             flexDirection: 'row',
             justifyContent: 'space-between',
-            marginTop: 4,
+            marginTop: 3,
           }}
         >
           {snapshot.last7Days.map((day) => (
