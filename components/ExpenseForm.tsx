@@ -208,13 +208,13 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       setDate(prefill?.date ?? toLocalISODate(new Date()));
       setReceiptUri(null);
       setContact(null);
-      setLoanMode('none');
+      setLoanMode(prefill?.loanMode ?? 'none');
       setLoanDueDate('');
       setRepeat(false);
       setRepeatFrequency('monthly');
       setRepeatNextDue('');
       setRepeatDueDirty(false);
-      setShowMoreOptions(Boolean(prefill));
+      setShowMoreOptions(Boolean(prefill?.loanMode || prefill));
     }
     setShowAllCategories(false);
     setDescError(null);

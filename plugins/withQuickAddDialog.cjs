@@ -80,11 +80,20 @@ class QuickAddExpenseActivity : Activity() {
         val handle: Int,
     )
 
+    private data class QuickPreset(
+        val description: String,
+        val amount: Double,
+        val category: String,
+        val count: Int,
+        val lastDate: String,
+    )
+
     private data class StoredSettings(
         val currency: String,
         val theme: String,
         val categories: List<String>,
         val rules: Map<String, String>,
+        val presets: List<QuickPreset>,
     )
 
     private lateinit var settings: StoredSettings
@@ -317,6 +326,68 @@ class QuickAddExpenseActivity : Activity() {
             setPadding(dp(4), dp(4), dp(4), 0)
         }
         sheetCard.addView(errorText)
+
+        // Quick repeat preset chips (top 3 frequent expenses)
+        if (settings.presets.isNotEmpty()) {
+            val presetScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+            }
+            val presetRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            for (preset in settings.presets) {
+                val catColor = getCategoryColor(preset.category)
+                val pill = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = roundedDrawable(palette.surfaceLight, 999f, palette.border, 1)
+                    setPadding(dp(10), dp(6), dp(11), dp(6))
+                    setOnClickListener {
+                        val amtText = formatAmount(preset.amount)
+                        isFormattingAmount = true
+                        amountInput.setText(amtText)
+                        amountInput.setSelection(amtText.length)
+                        isFormattingAmount = false
+                        descInput.setText(preset.description)
+                        descInput.setSelection(preset.description.length)
+                        if (settings.categories.contains(preset.category)) {
+                            selectedCategory = preset.category
+                            categoryManuallySelected = true
+                            renderCategoryChips()
+                        }
+                        if (errorText.visibility == View.VISIBLE) {
+                            errorText.visibility = View.GONE
+                        }
+                    }
+                }
+                val dot = View(this).apply {
+                    background = roundedDrawable(catColor, 999f)
+                }
+                pill.addView(dot, LinearLayout.LayoutParams(dp(6), dp(6)).apply { marginEnd = dp(5) })
+                val label = TextView(this).apply {
+                    text = "\${preset.description} · \${settings.currency}\${formatAmount(preset.amount)}"
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    setTextColor(palette.textMuted)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                }
+                pill.addView(label)
+                presetRow.addView(
+                    pill,
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = dp(7)
+                    }
+                )
+            }
+            presetScroll.addView(presetRow)
+            sheetCard.addView(
+                presetScroll,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(10)
+                }
+            )
+        }
 
         // Description input
         descInput = EditText(this).apply {
@@ -747,7 +818,8 @@ class QuickAddExpenseActivity : Activity() {
             currency = "₹",
             theme = "system",
             categories = DEFAULT_CATEGORIES,
-            rules = emptyMap()
+            rules = emptyMap(),
+            presets = emptyList()
         )
         val dbFile = getDatabasePath(DB_NAME)
         if (!dbFile.exists()) return defaults
@@ -755,7 +827,10 @@ class QuickAddExpenseActivity : Activity() {
         var db: SQLiteDatabase? = null
         return try {
             db = SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
-            val raw = readKey(db, SETTINGS_KEY) ?: return defaults
+            val presets = loadQuickPresets(db)
+            val raw = readKey(db, SETTINGS_KEY)
+            if (raw == null) return defaults.copy(presets = presets)
+
             val obj = JSONObject(raw)
             val currency = obj.optString("currency", "₹").ifBlank { "₹" }
             val theme = obj.optString("theme", "system").ifBlank { "system" }
@@ -788,12 +863,51 @@ class QuickAddExpenseActivity : Activity() {
                 currency = currency,
                 theme = theme,
                 categories = if (categories.isNotEmpty()) categories else DEFAULT_CATEGORIES,
-                rules = rules
+                rules = rules,
+                presets = presets
             )
         } catch (_: Exception) {
             defaults
         } finally {
             db?.close()
+        }
+    }
+
+    private fun loadQuickPresets(db: SQLiteDatabase): List<QuickPreset> {
+        return try {
+            val raw = readKey(db, EXPENSES_KEY) ?: return emptyList()
+            val arr = JSONArray(raw)
+            val cutoffCal = Calendar.getInstance()
+            cutoffCal.add(Calendar.DAY_OF_YEAR, -60)
+            val cutoffIso = formatIsoDate(cutoffCal)
+
+            val buckets = mutableMapOf<String, QuickPreset>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                if (obj.optJSONObject("loan") != null) continue
+                val desc = obj.optString("description", "").trim()
+                val amt = obj.optDouble("amount", Double.NaN)
+                val cat = obj.optString("category", "Other").trim().ifEmpty { "Other" }
+                val date = obj.optString("date", "").take(10)
+                if (desc.isEmpty() || !amt.isFinite() || amt <= 0.0 || date < cutoffIso) continue
+                val rounded = (amt * 100.0).roundToLong() / 100.0
+                val key = "\${desc.lowercase(Locale.ROOT)}|\${cat.lowercase(Locale.ROOT)}|\$rounded"
+                val prev = buckets[key]
+                if (prev != null) {
+                    buckets[key] = prev.copy(
+                        count = prev.count + 1,
+                        lastDate = if (date > prev.lastDate) date else prev.lastDate
+                    )
+                } else {
+                    buckets[key] = QuickPreset(desc, rounded, cat, 1, date)
+                }
+            }
+
+            buckets.values
+                .sortedWith(compareByDescending<QuickPreset> { it.count }.thenByDescending { it.lastDate })
+                .take(3)
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 
@@ -815,7 +929,10 @@ class QuickAddExpenseActivity : Activity() {
         val widgetClasses = listOf(
             "\${packageName}.widget.MonthlySpendWidget",
             "\${packageName}.widget.QuickLogWidget",
-            "\${packageName}.widget.LoansBillsWidget"
+            "\${packageName}.widget.LoansBillsWidget",
+            "\${packageName}.widget.BudgetGaugeWidget",
+            "\${packageName}.widget.RecentExpensesWidget",
+            "\${packageName}.widget.WeeklyChartWidget"
         )
         for (className in widgetClasses) {
             try {

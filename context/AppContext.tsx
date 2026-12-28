@@ -274,11 +274,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (state.isLoading) return;
     const sub = RNAppState.addEventListener('change', (nextState) => {
       if (nextState !== 'active') return;
-      void loadExpenses()
-        .then((fresh) => {
-          const sortedFresh = sortExpensesDesc(fresh);
+      void Promise.all([loadExpenses(), loadRecurringExpenses()])
+        .then(([freshExpenses, freshRecurring]) => {
+          const sortedFresh = sortExpensesDesc(freshExpenses);
           if (JSON.stringify(sortedFresh) !== JSON.stringify(stateRef.current.expenses)) {
             dispatch({ type: 'SET_EXPENSES', expenses: sortedFresh });
+          }
+          if (
+            JSON.stringify(freshRecurring) !== JSON.stringify(stateRef.current.recurringExpenses)
+          ) {
+            dispatch({ type: 'SET_RECURRING_EXPENSES', recurringExpenses: freshRecurring });
           }
         })
         .catch(() => {

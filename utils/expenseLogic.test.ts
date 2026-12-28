@@ -503,10 +503,22 @@ test('buildWidgetSnapshot aggregates month spend excluding loans, today spend, l
   assert.equal(snapshot.todaySpent, 150);
   assert.equal(snapshot.remaining, 800);
   assert.equal(snapshot.overBudget, false);
+  assert.equal(snapshot.daysRemainingInMonth, 21);
+  assert.equal(snapshot.dailyAllowance, 38.1);
+  assert.equal(snapshot.todayVsAllowance, 'over');
   assert.equal(snapshot.topCategory?.name, 'Food');
+  assert.equal(snapshot.topCategories[0]?.name, 'Food');
+  assert.equal(snapshot.last7Days.length, 7);
+  assert.equal(snapshot.last7Days[6]?.amount, 150);
+  assert.equal(snapshot.weeklyTotal, 1000);
+  assert.equal(snapshot.recentExpenses.length, 5);
+  assert.equal(snapshot.quickPresets.length, 3);
   assert.equal(snapshot.overdueLoansCount, 1);
   assert.equal(snapshot.totalLent, 1200);
+  assert.equal(snapshot.openLoans.length, 1);
   assert.equal(snapshot.upcomingBillsCount, 1);
+  assert.equal(snapshot.upcomingBills.length, 1);
+  assert.equal(snapshot.upcomingBills[0]?.id, 'r1');
   assert.ok(snapshot.topLoanSummary?.includes('Maya'));
   assert.ok(snapshot.topBillSummary?.includes('Rent'));
   assert.equal(buildWidgetStatusSummary(snapshot), '₹800 left of ₹2,000');
@@ -519,7 +531,7 @@ test('parseWidgetDeepLink maps custom widget URIs to navigation targets', () => 
   });
   assert.deepEqual(
     parseWidgetDeepLink(
-      'expensetracker://add-expense?amount=120.5&description=Cold%20Coffee&category=Food&date=2026-12-28',
+      'expensetracker://add-expense?amount=120.5&description=Cold%20Coffee&category=Food&date=2026-12-28&loanMode=lent',
     ),
     {
       tab: 'Home',
@@ -529,12 +541,22 @@ test('parseWidgetDeepLink maps custom widget URIs to navigation targets', () => 
         description: 'Cold Coffee',
         category: 'Food',
         date: '2026-12-28',
+        loanMode: 'lent',
       },
     },
   );
+  assert.deepEqual(parseWidgetDeepLink('expensetracker://add-expense?loanMode=borrowed'), {
+    tab: 'Home',
+    openAddExpense: true,
+    prefill: { loanMode: 'borrowed' },
+  });
   assert.deepEqual(parseWidgetDeepLink('expensetracker://add-expense?date=not-a-date'), {
     tab: 'Home',
     openAddExpense: true,
+  });
+  assert.deepEqual(parseWidgetDeepLink('expensetracker://expenses'), {
+    tab: 'Expenses',
+    initialTab: 'expenses',
   });
   assert.deepEqual(parseWidgetDeepLink('expensetracker://loans'), {
     tab: 'Expenses',

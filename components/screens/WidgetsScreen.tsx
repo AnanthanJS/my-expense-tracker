@@ -7,9 +7,12 @@ import { useApp } from '../../context/AppContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useNavbarHeight } from '../../hooks/useNavbarHeight';
 import { buildWidgetSnapshot, type WidgetName } from '../../utils/widgetSnapshot';
+import { BudgetGaugeWidget } from '../../widgets/BudgetGaugeWidget';
 import { LoansBillsWidget } from '../../widgets/LoansBillsWidget';
 import { MonthlySpendWidget } from '../../widgets/MonthlySpendWidget';
 import { QuickLogWidget } from '../../widgets/QuickLogWidget';
+import { RecentExpensesWidget } from '../../widgets/RecentExpensesWidget';
+import { WeeklyChartWidget } from '../../widgets/WeeklyChartWidget';
 import { isAndroidWidgetAvailable, pinWidgetToHomeScreen } from '../../widgets/widgetSync';
 import PressableScale from '../PressableScale';
 
@@ -29,23 +32,47 @@ const WIDGET_CARDS: WidgetCardConfig[] = [
   {
     name: 'MonthlySpendWidget',
     title: 'Monthly Spend',
-    subtitle: '4×2 · Month total, remaining budget bar, top category & + Log shortcut.',
+    subtitle:
+      '4×2 → 4×4 · Scales from compact budget bar to top categories, cashflow strip, 7-day chart & recent items.',
     width: 312,
-    height: 152,
+    height: 196,
   },
   {
     name: 'QuickLogWidget',
-    title: 'Quick Add Expense',
-    subtitle: '2×1 · Compact today spend counter with one-tap + Add button.',
-    width: 210,
-    height: 76,
+    title: 'Quick Add & Smart Presets',
+    subtitle:
+      '2×1 → 4×2 · Resize wider/taller for 1-tap frequent expense presets and + Lent / + Borrowed / Analytics actions.',
+    width: 312,
+    height: 140,
   },
   {
     name: 'LoansBillsWidget',
     title: 'Loans & Bills',
-    subtitle: '4×2 · Open lent/borrowed balances and next recurring bill due.',
+    subtitle:
+      '4×2 → 4×4 · Switch All / Bills / Loans tabs inline and mark recurring bills paid without opening the app.',
     width: 312,
-    height: 162,
+    height: 204,
+  },
+  {
+    name: 'BudgetGaugeWidget',
+    title: 'Budget Gauge',
+    subtitle: '2×2 · Circular progress ring showing % used, amount left, and quick-add button.',
+    width: 150,
+    height: 150,
+  },
+  {
+    name: 'RecentExpensesWidget',
+    title: 'Recent Expenses',
+    subtitle: '4×3 · Live feed of your last 3–6 expenses and loans with relative dates.',
+    width: 312,
+    height: 196,
+  },
+  {
+    name: 'WeeklyChartWidget',
+    title: 'Weekly Spend Chart',
+    subtitle: '4×2 · 7-day column chart with dashed average line, today highlight, and peak day.',
+    width: 312,
+    height: 150,
   },
 ];
 
@@ -117,7 +144,7 @@ const WidgetsScreen: React.FC<WidgetsScreenProps> = ({ onBack }) => {
         <View style={styles.maxWidth}>
           <Text style={[styles.intro, { color: colors.textMuted }]}>
             {nativeAvailable
-              ? 'Preview your live home-screen widgets below and pin them directly to your Android launcher.'
+              ? 'Preview all 6 live home-screen widgets below and pin them to your Android launcher. Stretch any widget to reveal extra charts and actions.'
               : Platform.OS === 'android'
                 ? 'Widgets require the built Android APK or dev client (`npx expo run:android` / `eas build`), not Expo Go.'
                 : 'Android home-screen widgets are configured for your Android APK build.'}
@@ -153,13 +180,62 @@ const WidgetsScreen: React.FC<WidgetsScreenProps> = ({ onBack }) => {
                     width={card.width}
                     height={card.height}
                     renderWidget={() => {
-                      if (card.name === 'QuickLogWidget') {
-                        return <QuickLogWidget snapshot={snapshot} isDark={isDark} />;
+                      switch (card.name) {
+                        case 'QuickLogWidget':
+                          return (
+                            <QuickLogWidget
+                              snapshot={snapshot}
+                              isDark={isDark}
+                              width={card.width}
+                              height={card.height}
+                            />
+                          );
+                        case 'LoansBillsWidget':
+                          return (
+                            <LoansBillsWidget
+                              snapshot={snapshot}
+                              isDark={isDark}
+                              height={card.height}
+                              activeTab="all"
+                            />
+                          );
+                        case 'BudgetGaugeWidget':
+                          return (
+                            <BudgetGaugeWidget
+                              snapshot={snapshot}
+                              isDark={isDark}
+                              width={card.width}
+                              height={card.height}
+                            />
+                          );
+                        case 'RecentExpensesWidget':
+                          return (
+                            <RecentExpensesWidget
+                              snapshot={snapshot}
+                              isDark={isDark}
+                              height={card.height}
+                            />
+                          );
+                        case 'WeeklyChartWidget':
+                          return (
+                            <WeeklyChartWidget
+                              snapshot={snapshot}
+                              isDark={isDark}
+                              width={card.width}
+                              height={card.height}
+                            />
+                          );
+                        case 'MonthlySpendWidget':
+                        default:
+                          return (
+                            <MonthlySpendWidget
+                              snapshot={snapshot}
+                              isDark={isDark}
+                              width={card.width}
+                              height={card.height}
+                            />
+                          );
                       }
-                      if (card.name === 'LoansBillsWidget') {
-                        return <LoansBillsWidget snapshot={snapshot} isDark={isDark} />;
-                      }
-                      return <MonthlySpendWidget snapshot={snapshot} isDark={isDark} />;
                     }}
                   />
                 </View>
