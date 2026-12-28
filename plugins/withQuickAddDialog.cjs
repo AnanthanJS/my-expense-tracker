@@ -15,6 +15,9 @@ const QUICK_ADD_HOST = 'open';
 function buildQuickAddKotlin(packageName) {
   return `package ${packageName}
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -25,6 +28,7 @@ import android.content.res.Configuration
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
@@ -39,6 +43,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -92,20 +98,23 @@ class QuickAddExpenseActivity : Activity() {
     private lateinit var yesterdayPill: TextView
     private lateinit var rootContainer: FrameLayout
     private lateinit var sheetCard: LinearLayout
+    private lateinit var backdropDrawable: ColorDrawable
 
     private var selectedCategory: String = "Other"
     private var categoryManuallySelected: Boolean = false
     private var selectedDateIso: String = ""
     private var isTodaySelected: Boolean = true
     private var isFormattingAmount: Boolean = false
+    private var isDismissing: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
         } else {
             @Suppress("DEPRECATION")
-            overridePendingTransition(android.R.anim.fade_in, 0)
+            overridePendingTransition(0, 0)
         }
 
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -123,8 +132,10 @@ class QuickAddExpenseActivity : Activity() {
         selectedDateIso = formatIsoDate(Calendar.getInstance())
         isTodaySelected = true
         categoryManuallySelected = false
+        isDismissing = false
 
         buildUi()
+        playEnterAnimation()
         focusAmountWithKeyboard()
     }
 
@@ -137,13 +148,21 @@ class QuickAddExpenseActivity : Activity() {
         selectedDateIso = formatIsoDate(Calendar.getInstance())
         isTodaySelected = true
         categoryManuallySelected = false
+        isDismissing = false
         buildUi()
+        playEnterAnimation()
         focusAmountWithKeyboard()
     }
 
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        dismissSilently()
+    }
+
     private fun buildUi() {
+        backdropDrawable = ColorDrawable(Color.TRANSPARENT)
         rootContainer = FrameLayout(this).apply {
-            setBackgroundColor(palette.backdrop)
+            background = backdropDrawable
             isClickable = true
             isFocusable = true
             setOnClickListener { dismissSilently() }
@@ -590,19 +609,73 @@ class QuickAddExpenseActivity : Activity() {
             // Fallback to plain launcher activity
             packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it) }
         }
-        dismissSilently()
+        dismissSilently(skipExitAnim = true)
     }
 
-    private fun dismissSilently() {
+    private fun playEnterAnimation() {
+        val targetAlpha = Color.alpha(palette.backdrop)
+        backdropDrawable.color = withAlpha(Color.BLACK, 0)
+        sheetCard.alpha = 0f
+        sheetCard.translationY = dp(42).toFloat()
+
+        ValueAnimator.ofInt(0, targetAlpha).apply {
+            duration = 180L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { anim ->
+                backdropDrawable.color = withAlpha(Color.BLACK, anim.animatedValue as Int)
+            }
+            start()
+        }
+
+        sheetCard.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(220L)
+            .setInterpolator(DecelerateInterpolator(2.0f))
+            .start()
+    }
+
+    private fun dismissSilently(skipExitAnim: Boolean = false) {
+        if (isDismissing) return
+        isDismissing = true
+
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         imm?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
-        finish()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, android.R.anim.fade_out)
-        } else {
-            @Suppress("DEPRECATION")
-            overridePendingTransition(0, android.R.anim.fade_out)
+
+        if (skipExitAnim) {
+            finish()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                @Suppress("DEPRECATION")
+                overridePendingTransition(0, 0)
+            }
+            return
         }
+
+        val currentAlpha = Color.alpha(backdropDrawable.color)
+        ValueAnimator.ofInt(currentAlpha, 0).apply {
+            duration = 140L
+            interpolator = AccelerateInterpolator()
+            addUpdateListener { anim ->
+                backdropDrawable.color = withAlpha(Color.BLACK, anim.animatedValue as Int)
+            }
+            start()
+        }
+
+        sheetCard.animate()
+            .alpha(0f)
+            .translationY(dp(32).toFloat())
+            .setDuration(140L)
+            .setInterpolator(AccelerateInterpolator())
+            .setListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    finish()
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        @Suppress("DEPRECATION")
+                        overridePendingTransition(0, 0)
+                    }
+                }
+            })
+            .start()
     }
 
     private fun persistExpense(
@@ -772,7 +845,7 @@ class QuickAddExpenseActivity : Activity() {
         return if (isDark) {
             Palette(
                 isDark = true,
-                backdrop = Color.parseColor("#88000000"),
+                backdrop = Color.parseColor("#66000000"),
                 surface = Color.parseColor("#141414"),
                 surfaceLight = Color.parseColor("#1F1F1F"),
                 border = Color.parseColor("#2E2E2E"),
@@ -787,7 +860,7 @@ class QuickAddExpenseActivity : Activity() {
         } else {
             Palette(
                 isDark = false,
-                backdrop = Color.parseColor("#66000000"),
+                backdrop = Color.parseColor("#47000000"),
                 surface = Color.parseColor("#FFFFFF"),
                 surfaceLight = Color.parseColor("#F1F5F9"),
                 border = Color.parseColor("#E2E8F0"),
@@ -989,9 +1062,12 @@ function withQuickAddDialog(config) {
       },
       item: [
         { $: { name: 'android:windowIsTranslucent' }, _: 'true' },
+        { $: { name: 'android:windowIsFloating' }, _: 'false' },
         { $: { name: 'android:windowBackground' }, _: '@android:color/transparent' },
         { $: { name: 'android:windowContentOverlay' }, _: '@null' },
         { $: { name: 'android:windowNoTitle' }, _: 'true' },
+        { $: { name: 'android:windowDisablePreview' }, _: 'true' },
+        { $: { name: 'android:windowAnimationStyle' }, _: '@null' },
         { $: { name: 'android:backgroundDimEnabled' }, _: 'false' },
         { $: { name: 'android:colorBackgroundCacheHint' }, _: '@null' },
         { $: { name: 'android:statusBarColor' }, _: '@android:color/transparent' },
