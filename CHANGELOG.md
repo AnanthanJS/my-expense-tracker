@@ -1,3 +1,14 @@
+## [1.9.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.8.0...v1.9.0) (2026-12-28)
+
+### Features
+
+* **widgets:** replace previewImage PNGs with real Android emulator captures ([81655d7](https://github.com/AnanthanJS/my-expense-tracker/commit/81655d7ce32ddfd5d70861b7724d122667382901))
+
+### Bug Fixes
+
+* **ci:** run emulator capture commands via bash script [skip ci] ([b4d57ab](https://github.com/AnanthanJS/my-expense-tracker/commit/b4d57aba958ac2e604c6dc0cd8440880b7b805e6))
+* **widgets:** eliminate vertical clipping on Android RemoteViews [skip ci] ([b16c65e](https://github.com/AnanthanJS/my-expense-tracker/commit/b16c65ef2f024e415fa12178265b562696720ba4))
+
 ## [1.8.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.7.0...v1.8.0) (2026-12-28)
 
 ### Features
