@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.7.0...v1.8.0) (2026-12-28)
+
+### Features
+
+* **widgets:** add widget picker previewImage PNGs with demo data ([49b3fa7](https://github.com/AnanthanJS/my-expense-tracker/commit/49b3fa7f2206dd3d9b0e46dab14ddcaef7d320a1))
+
 ## [1.7.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.6.0...v1.7.0) (2026-12-28)
 
 ### Features
