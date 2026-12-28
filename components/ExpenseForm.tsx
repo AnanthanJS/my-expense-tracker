@@ -52,12 +52,9 @@ import type { Frequency } from '../utils/recurrence';
 import { nextDueAfter } from '../utils/recurrence';
 import { isCompleteDate, maskDate, validateDate } from '../utils/dateInput';
 import { parseExpenseDate, toLocalISODate } from '../utils/formatDate';
-import {
-  addDaysISO,
-  addMonthsISO,
-  type ExpenseContact,
-  type ExpenseLoan,
-} from '../utils/loans';
+import type { ExpenseContact, ExpenseLoan } from '../utils/loans';
+import { addDaysISO, addMonthsISO } from '../utils/loans';
+import type { WidgetAddPrefill } from '../utils/widgetSnapshot';
 import ContactPickerSheet from './ContactPickerSheet';
 import PressableScale from './PressableScale';
 import RecurrenceFields from './RecurrenceFields';
@@ -82,6 +79,7 @@ interface ExpenseFormProps {
   onClose: () => void;
   onAdd: (expense: ExpenseDraft) => void;
   editing?: Expense | null;
+  prefill?: WidgetAddPrefill | null;
   onSave?: (expense: Expense) => void;
   onDelete?: (id: string) => void;
 }
@@ -119,6 +117,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
   onClose,
   onAdd,
   editing = null,
+  prefill = null,
   onSave,
   onDelete,
 }) => {
@@ -199,10 +198,14 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       );
       setShowMoreOptions(hasSecondary);
     } else {
-      setDescription('');
-      setAmount('');
-      setCategory(settings.categories[0] || 'Other');
-      setDate(toLocalISODate(new Date()));
+      const prefillCategory =
+        prefill?.category && settings.categories.includes(prefill.category)
+          ? prefill.category
+          : settings.categories[0] || 'Other';
+      setDescription(prefill?.description ?? '');
+      setAmount(prefill?.amount ?? '');
+      setCategory(prefillCategory);
+      setDate(prefill?.date ?? toLocalISODate(new Date()));
       setReceiptUri(null);
       setContact(null);
       setLoanMode('none');
@@ -211,7 +214,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       setRepeatFrequency('monthly');
       setRepeatNextDue('');
       setRepeatDueDirty(false);
-      setShowMoreOptions(false);
+      setShowMoreOptions(Boolean(prefill));
     }
     setShowAllCategories(false);
     setDescError(null);
@@ -221,7 +224,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     setRepeatError(null);
     setShowEntryDatePicker(false);
     setShowDueDatePicker(false);
-  }, [visible, editing, settings.categories, recurringExpenses]);
+  }, [visible, editing, prefill, settings.categories, recurringExpenses]);
 
   useEffect(() => {
     if (isEditing) return;

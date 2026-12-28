@@ -517,6 +517,25 @@ test('parseWidgetDeepLink maps custom widget URIs to navigation targets', () => 
     tab: 'Home',
     openAddExpense: true,
   });
+  assert.deepEqual(
+    parseWidgetDeepLink(
+      'expensetracker://add-expense?amount=120.5&description=Cold%20Coffee&category=Food&date=2026-12-28',
+    ),
+    {
+      tab: 'Home',
+      openAddExpense: true,
+      prefill: {
+        amount: '120.5',
+        description: 'Cold Coffee',
+        category: 'Food',
+        date: '2026-12-28',
+      },
+    },
+  );
+  assert.deepEqual(parseWidgetDeepLink('expensetracker://add-expense?date=not-a-date'), {
+    tab: 'Home',
+    openAddExpense: true,
+  });
   assert.deepEqual(parseWidgetDeepLink('expensetracker://loans'), {
     tab: 'Expenses',
     initialTab: 'loans',
@@ -526,6 +545,7 @@ test('parseWidgetDeepLink maps custom widget URIs to navigation targets', () => 
     initialTab: 'recurring',
   });
   assert.deepEqual(parseWidgetDeepLink('expensetracker://home'), { tab: 'Home' });
+  assert.equal(parseWidgetDeepLink('expensetracker-quickadd://open'), null);
   assert.equal(parseWidgetDeepLink('https://example.com'), null);
   assert.equal(parseWidgetDeepLink(null), null);
 });

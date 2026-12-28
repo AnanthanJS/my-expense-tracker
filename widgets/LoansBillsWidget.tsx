@@ -67,7 +67,7 @@ export const LoansBillsWidget: React.FC<LoansBillsWidgetProps> = ({ snapshot, is
             paddingVertical: 6,
           }}
           clickAction="OPEN_URI"
-          clickActionData={{ uri: WIDGET_URIS.addExpense }}
+          clickActionData={{ uri: WIDGET_URIS.quickAdd }}
           accessibilityLabel="Log new expense or loan"
         >
           <SvgWidget svg={plusSvg} style={{ width: 12, height: 12, marginRight: 4 }} />

@@ -29,7 +29,7 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({ snapshot, isDark
         justifyContent: 'space-between',
       }}
       clickAction="OPEN_URI"
-      clickActionData={{ uri: WIDGET_URIS.addExpense }}
+      clickActionData={{ uri: WIDGET_URIS.quickAdd }}
       accessibilityLabel={`Quick add expense. Today's spend ${formatCurrencyCompact(snapshot.todaySpent, snapshot.currency)}`}
     >
       <FlexWidget style={{ flexDirection: 'column', marginRight: 8 }}>
@@ -63,7 +63,7 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({ snapshot, isDark
           paddingVertical: 8,
         }}
         clickAction="OPEN_URI"
-        clickActionData={{ uri: WIDGET_URIS.addExpense }}
+        clickActionData={{ uri: WIDGET_URIS.quickAdd }}
         accessibilityLabel="Add expense"
       >
         <SvgWidget svg={plusSvg} style={{ width: 13, height: 13, marginRight: 4 }} />

@@ -11,16 +11,25 @@ const MONTHS_SHORT = [
 ];
 
 export const WIDGET_SCHEME = 'expensetracker';
+export const WIDGET_QUICK_ADD_SCHEME = 'expensetracker-quickadd';
 
 export const WIDGET_URIS = {
   home: `${WIDGET_SCHEME}://home`,
   addExpense: `${WIDGET_SCHEME}://add-expense`,
+  quickAdd: `${WIDGET_QUICK_ADD_SCHEME}://open`,
   loans: `${WIDGET_SCHEME}://loans`,
   recurring: `${WIDGET_SCHEME}://recurring`,
   analytics: `${WIDGET_SCHEME}://analytics`,
 } as const;
 
 export type WidgetName = 'MonthlySpendWidget' | 'QuickLogWidget' | 'LoansBillsWidget';
+
+export interface WidgetAddPrefill {
+  amount?: string;
+  description?: string;
+  category?: string;
+  date?: string;
+}
 
 export interface WidgetSnapshot {
   monthLabel: string;
@@ -44,9 +53,28 @@ export interface WidgetSnapshot {
 }
 
 export type WidgetRouteTarget =
-  | { tab: 'Home'; openAddExpense?: boolean }
+  | { tab: 'Home'; openAddExpense?: boolean; prefill?: WidgetAddPrefill }
   | { tab: 'Expenses'; initialTab: 'expenses' | 'recurring' | 'loans' }
   | { tab: 'Analytics' };
+
+function parseQueryParams(rawQuery: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!rawQuery) return out;
+  for (const pair of rawQuery.split('&')) {
+    if (!pair) continue;
+    const eq = pair.indexOf('=');
+    const rawKey = eq === -1 ? pair : pair.slice(0, eq);
+    const rawVal = eq === -1 ? '' : pair.slice(eq + 1);
+    try {
+      const key = decodeURIComponent(rawKey.replace(/\+/g, ' ')).trim();
+      const val = decodeURIComponent(rawVal.replace(/\+/g, ' ')).trim();
+      if (key && val) out[key] = val;
+    } catch {
+      // Skip malformed query parameter
+    }
+  }
+  return out;
+}
 
 export function parseWidgetDeepLink(rawUrl: string | null | undefined): WidgetRouteTarget | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
@@ -54,15 +82,26 @@ export function parseWidgetDeepLink(rawUrl: string | null | undefined): WidgetRo
   const prefix = `${WIDGET_SCHEME}://`;
   if (!trimmed.toLowerCase().startsWith(prefix)) return null;
 
-  const path = trimmed
-    .slice(prefix.length)
-    .split(/[?#]/)[0]
-    .replace(/^\/+|\/+$/g, '')
-    .toLowerCase();
+  const withoutScheme = trimmed.slice(prefix.length).split('#')[0];
+  const qIdx = withoutScheme.indexOf('?');
+  const pathPart = qIdx === -1 ? withoutScheme : withoutScheme.slice(0, qIdx);
+  const queryPart = qIdx === -1 ? '' : withoutScheme.slice(qIdx + 1);
+
+  const path = pathPart.replace(/^\/+|\/+$/g, '').toLowerCase();
 
   switch (path) {
-    case 'add-expense':
-      return { tab: 'Home', openAddExpense: true };
+    case 'add-expense': {
+      const params = parseQueryParams(queryPart);
+      const prefill: WidgetAddPrefill = {};
+      if (params.amount) prefill.amount = params.amount;
+      if (params.description) prefill.description = params.description;
+      if (params.category) prefill.category = params.category;
+      if (params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)) prefill.date = params.date;
+      const hasPrefill = Object.keys(prefill).length > 0;
+      return hasPrefill
+        ? { tab: 'Home', openAddExpense: true, prefill }
+        : { tab: 'Home', openAddExpense: true };
+    }
     case 'loans':
       return { tab: 'Expenses', initialTab: 'loans' };
     case 'recurring':

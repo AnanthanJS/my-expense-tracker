@@ -95,7 +95,8 @@
             }
           ]
         }
-      ]
+      ],
+      "./plugins/withQuickAddDialog.cjs"
     ],
     "runtimeVersion": {
       "policy": "appVersion"

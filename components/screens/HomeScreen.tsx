@@ -21,6 +21,7 @@ import { parseExpenseDate, toLocalISODate } from '../../utils/formatDate';
 import { loansNeedingAttention, loanState } from '../../utils/loans';
 import { getMonthName } from '../../utils/storage';
 import type { Expense } from '../../utils/storage';
+import type { WidgetAddPrefill } from '../../utils/widgetSnapshot';
 
 import CashflowCard from '../CashflowCard';
 import CategoryBreakdown from '../CategoryBreakdown';
@@ -58,13 +59,18 @@ const HomeScreen: React.FC = () => {
 
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
+  const [formPrefill, setFormPrefill] = useState<WidgetAddPrefill | null>(null);
   const handledAddTokenRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const token = (route.params as { openAddAt?: number } | undefined)?.openAddAt;
+    const params = route.params as
+      | { openAddAt?: number; prefill?: WidgetAddPrefill }
+      | undefined;
+    const token = params?.openAddAt;
     if (typeof token === 'number' && token > 0 && handledAddTokenRef.current !== token) {
       handledAddTokenRef.current = token;
       setEditing(null);
+      setFormPrefill(params?.prefill ?? null);
       setIsFormVisible(true);
     }
   }, [route.params]);
@@ -117,6 +123,7 @@ const HomeScreen: React.FC = () => {
   const closeForm = useCallback(() => {
     setIsFormVisible(false);
     setEditing(null);
+    setFormPrefill(null);
   }, []);
 
   const handleAdd = useCallback(
@@ -254,6 +261,7 @@ const HomeScreen: React.FC = () => {
         ]}
         onPress={() => {
           setEditing(null);
+          setFormPrefill(null);
           setIsFormVisible(true);
         }}
         accessibilityLabel="Add expense"
@@ -266,6 +274,7 @@ const HomeScreen: React.FC = () => {
       <ExpenseForm
         visible={isFormVisible}
         editing={editing}
+        prefill={formPrefill}
         onClose={closeForm}
         onAdd={handleAdd}
         onSave={handleSave}

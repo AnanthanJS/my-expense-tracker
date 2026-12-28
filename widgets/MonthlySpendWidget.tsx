@@ -98,7 +98,7 @@ export const MonthlySpendWidget: React.FC<MonthlySpendWidgetProps> = ({ snapshot
             paddingVertical: 7,
           }}
           clickAction="OPEN_URI"
-          clickActionData={{ uri: WIDGET_URIS.addExpense }}
+          clickActionData={{ uri: WIDGET_URIS.quickAdd }}
           accessibilityLabel="Log new expense"
         >
           <SvgWidget svg={plusSvg} style={{ width: 12, height: 12, marginRight: 4 }} />

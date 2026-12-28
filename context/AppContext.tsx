@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { AppState as RNAppState } from 'react-native';
 import {
   defaultSettings,
   loadExpenses,
@@ -268,6 +269,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (state.isLoading) return;
     void syncAllWidgets(state.expenses, state.recurringExpenses, state.settings);
   }, [state.isLoading, state.expenses, state.recurringExpenses, state.settings]);
+
+  useEffect(() => {
+    if (state.isLoading) return;
+    const sub = RNAppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active') return;
+      void loadExpenses()
+        .then((fresh) => {
+          const sortedFresh = sortExpensesDesc(fresh);
+          if (JSON.stringify(sortedFresh) !== JSON.stringify(stateRef.current.expenses)) {
+            dispatch({ type: 'SET_EXPENSES', expenses: sortedFresh });
+          }
+        })
+        .catch(() => {
+          // Keep current in-memory state if reload fails
+        });
+    });
+    return () => sub.remove();
+  }, [state.isLoading]);
 
   const showFeedback = useCallback(
     (message: string, type: FeedbackTone = 'success', onUndo?: () => void) => {

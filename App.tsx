@@ -99,7 +99,12 @@ const navigationRef = createNavigationContainerRef<ParamListBase>();
 function navigateToWidgetTarget(target: WidgetRouteTarget): void {
   if (!navigationRef.isReady()) return;
   if (target.tab === 'Home') {
-    navigationRef.navigate('Home', target.openAddExpense ? { openAddAt: Date.now() } : undefined);
+    navigationRef.navigate(
+      'Home',
+      target.openAddExpense
+        ? { openAddAt: Date.now(), ...(target.prefill ? { prefill: target.prefill } : {}) }
+        : undefined,
+    );
   } else if (target.tab === 'Expenses') {
     navigationRef.navigate('Expenses', { initialTab: target.initialTab });
   } else {
