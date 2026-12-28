@@ -6,13 +6,7 @@ import {
   WIDGET_URIS,
   type WidgetSnapshot,
 } from '../utils/widgetSnapshot';
-import {
-  buildDotSvg,
-  buildPlusSvg,
-  getWidgetPalette,
-  WIDGET_FONTS,
-  widgetTint,
-} from './widgetTheme';
+import { buildDotSvg, buildPlusSvg, getWidgetPalette, WIDGET_FONTS } from './widgetTheme';
 
 interface QuickLogWidgetProps {
   snapshot: WidgetSnapshot;
@@ -28,9 +22,9 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
   height = 68,
 }) => {
   const p = getWidgetPalette(isDark);
-  const plusSvg = buildPlusSvg(p.onPrimary, 12);
-  const isWide = width >= 250;
-  const isTall = height >= 108;
+  const plusSvg = buildPlusSvg(p.onPrimary, 15);
+  const isWide = width >= 240;
+  const isTall = height >= 105;
 
   const allowanceColor =
     snapshot.todayVsAllowance === 'over'
@@ -39,16 +33,25 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
         ? p.warning
         : p.success;
 
-  const allowanceText =
-    snapshot.todayVsAllowance === 'over'
-      ? 'Over daily pace'
-      : snapshot.todayVsAllowance === 'near'
-        ? 'Near daily pace'
-        : snapshot.dailyAllowance > 0
-          ? `${formatCurrencyCompact(snapshot.dailyAllowance, snapshot.currency)}/d left`
-          : '';
+  const squareAddButton = (size = 38) => (
+    <FlexWidget
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 12,
+        backgroundColor: p.primary,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+      clickAction="OPEN_URI"
+      clickActionData={{ uri: WIDGET_URIS.quickAdd }}
+      accessibilityLabel="Quick add expense"
+    >
+      <SvgWidget svg={plusSvg} style={{ width: 15, height: 15 }} />
+    </FlexWidget>
+  );
 
-  // Compact 2x1
+  // 2×1 · pace dot
   if (!isWide && !isTall) {
     return (
       <FlexWidget
@@ -56,7 +59,7 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
           height: 'match_parent',
           width: 'match_parent',
           backgroundColor: p.surface,
-          borderRadius: 18,
+          borderRadius: 20,
           borderWidth: 1,
           borderColor: p.border,
           paddingHorizontal: 14,
@@ -70,62 +73,32 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
         accessibilityLabel={`Quick add expense. Today's spend ${formatCurrencyCompact(snapshot.todaySpent, snapshot.currency)}`}
       >
         <FlexWidget style={{ flexDirection: 'column', marginRight: 8 }}>
-          <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <TextWidget
+            text="Today"
+            style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 11, color: p.textDim }}
+            maxLines={1}
+          />
+          <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
             {snapshot.todayVsAllowance !== 'none' && (
               <SvgWidget
-                svg={buildDotSvg(allowanceColor, 6)}
-                style={{ width: 6, height: 6, marginRight: 4 }}
+                svg={buildDotSvg(allowanceColor, 7)}
+                style={{ width: 7, height: 7, marginRight: 5 }}
               />
             )}
             <TextWidget
-              text="Today"
-              style={{
-                fontFamily: WIDGET_FONTS.textMedium,
-                fontSize: 11,
-                color: p.textDim,
-              }}
+              text={formatCurrencyCompact(snapshot.todaySpent, snapshot.currency)}
+              style={{ fontFamily: WIDGET_FONTS.displayBold, fontSize: 20, color: p.text }}
               maxLines={1}
             />
           </FlexWidget>
-          <TextWidget
-            text={formatCurrencyCompact(snapshot.todaySpent, snapshot.currency)}
-            style={{
-              fontFamily: WIDGET_FONTS.displayBold,
-              fontSize: 18,
-              color: p.text,
-            }}
-            maxLines={1}
-          />
         </FlexWidget>
 
-        <FlexWidget
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: p.primary,
-            borderRadius: 999,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-          }}
-          clickAction="OPEN_URI"
-          clickActionData={{ uri: WIDGET_URIS.quickAdd }}
-          accessibilityLabel="Add expense"
-        >
-          <SvgWidget svg={plusSvg} style={{ width: 12, height: 12, marginRight: 4 }} />
-          <TextWidget
-            text="Add"
-            style={{
-              fontFamily: WIDGET_FONTS.textSemiBold,
-              fontSize: 12,
-              color: p.onPrimary,
-            }}
-          />
-        </FlexWidget>
+        {squareAddButton(38)}
       </FlexWidget>
     );
   }
 
-  // Wide 4x1 bar (Today + 1-tap presets + Add button)
+  // 4×1 · two smart presets (single-line pills)
   if (isWide && !isTall) {
     const barPresets = snapshot.quickPresets.slice(0, 2);
     return (
@@ -134,11 +107,11 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
           height: 'match_parent',
           width: 'match_parent',
           backgroundColor: p.surface,
-          borderRadius: 18,
+          borderRadius: 20,
           borderWidth: 1,
           borderColor: p.border,
-          paddingHorizontal: 12,
-          paddingVertical: 8,
+          paddingHorizontal: 14,
+          paddingVertical: 10,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -147,21 +120,13 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
         clickActionData={{ uri: WIDGET_URIS.quickAdd }}
       >
         <FlexWidget style={{ flexDirection: 'column', marginRight: 8 }}>
-          <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {snapshot.todayVsAllowance !== 'none' && (
-              <SvgWidget
-                svg={buildDotSvg(allowanceColor, 6)}
-                style={{ width: 6, height: 6, marginRight: 4 }}
-              />
-            )}
-            <TextWidget
-              text="Today"
-              style={{ fontFamily: WIDGET_FONTS.textMedium, fontSize: 10, color: p.textDim }}
-            />
-          </FlexWidget>
+          <TextWidget
+            text="Today"
+            style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 11, color: p.textDim }}
+          />
           <TextWidget
             text={formatCurrencyCompact(snapshot.todaySpent, snapshot.currency)}
-            style={{ fontFamily: WIDGET_FONTS.displayBold, fontSize: 16, color: p.text }}
+            style={{ fontFamily: WIDGET_FONTS.displayBold, fontSize: 19, color: p.text }}
             maxLines={1}
           />
         </FlexWidget>
@@ -171,15 +136,11 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
             <FlexWidget
               key={preset.key}
               style={{
-                flexDirection: 'column',
-                alignItems: 'center',
                 backgroundColor: p.surfaceMuted,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: p.border,
-                paddingHorizontal: 8,
-                paddingVertical: 5,
-                marginRight: 6,
+                borderRadius: 999,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                marginRight: 7,
               }}
               clickAction={WIDGET_CLICK_ACTIONS.logPreset}
               clickActionData={{
@@ -187,59 +148,40 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
                 amount: preset.amount,
                 category: preset.category,
               }}
-              accessibilityLabel={`Log ${preset.description} for ${formatCurrencyCompact(preset.amount, snapshot.currency)}`}
+              accessibilityLabel={`Log ${preset.description} ${formatCurrencyCompact(preset.amount, snapshot.currency)}`}
             >
               <TextWidget
-                text={`+${formatCurrencyCompact(preset.amount, snapshot.currency)}`}
-                style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 10, color: p.text }}
-                maxLines={1}
-              />
-              <TextWidget
-                text={preset.description.slice(0, 8)}
-                style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 9, color: p.textDim }}
+                text={`${preset.description} ${formatCurrencyCompact(preset.amount, snapshot.currency)}`}
+                style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 11, color: p.text }}
                 maxLines={1}
                 truncate="END"
               />
             </FlexWidget>
           ))}
-
-          <FlexWidget
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: p.primary,
-              borderRadius: 999,
-              paddingHorizontal: 11,
-              paddingVertical: 8,
-            }}
-            clickAction="OPEN_URI"
-            clickActionData={{ uri: WIDGET_URIS.quickAdd }}
-          >
-            <SvgWidget svg={plusSvg} style={{ width: 12, height: 12 }} />
-          </FlexWidget>
+          {squareAddButton(36)}
         </FlexWidget>
       </FlexWidget>
     );
   }
 
-  // Expanded 4x2 Quick Action + Smart Presets Hub
+  // 4×2 · presets and shortcuts
   return (
     <FlexWidget
       style={{
         height: 'match_parent',
         width: 'match_parent',
         backgroundColor: p.surface,
-        borderRadius: 20,
+        borderRadius: 22,
         borderWidth: 1,
         borderColor: p.border,
-        padding: 13,
+        padding: 14,
         flexDirection: 'column',
         justifyContent: 'space-between',
       }}
       clickAction="OPEN_URI"
       clickActionData={{ uri: WIDGET_URIS.quickAdd }}
     >
-      {/* Header */}
+      {/* Header row */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -248,54 +190,26 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
           alignItems: 'center',
         }}
       >
-        <FlexWidget style={{ flexDirection: 'column' }}>
-          <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {snapshot.todayVsAllowance !== 'none' && (
-              <SvgWidget
-                svg={buildDotSvg(allowanceColor, 7)}
-                style={{ width: 7, height: 7, marginRight: 5 }}
-              />
-            )}
-            <TextWidget
-              text={`Today ${formatCurrencyCompact(snapshot.todaySpent, snapshot.currency)}`}
-              style={{ fontFamily: WIDGET_FONTS.displayBold, fontSize: 16, color: p.text }}
-              maxLines={1}
-            />
-          </FlexWidget>
-          {Boolean(allowanceText) && (
-            <TextWidget
-              text={allowanceText}
-              style={{
-                fontFamily: WIDGET_FONTS.textRegular,
-                fontSize: 10,
-                color: snapshot.todayVsAllowance === 'over' ? p.dangerText : p.textDim,
-              }}
-              maxLines={1}
-            />
-          )}
-        </FlexWidget>
-
-        <FlexWidget
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: p.primary,
-            borderRadius: 999,
-            paddingHorizontal: 11,
-            paddingVertical: 7,
-          }}
-          clickAction="OPEN_URI"
-          clickActionData={{ uri: WIDGET_URIS.quickAdd }}
-        >
-          <SvgWidget svg={plusSvg} style={{ width: 12, height: 12, marginRight: 4 }} />
+        <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
           <TextWidget
-            text="Add"
-            style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 12, color: p.onPrimary }}
+            text="Today"
+            style={{
+              fontFamily: WIDGET_FONTS.textRegular,
+              fontSize: 13,
+              color: p.textDim,
+              marginRight: 6,
+            }}
+          />
+          <TextWidget
+            text={formatCurrencyCompact(snapshot.todaySpent, snapshot.currency)}
+            style={{ fontFamily: WIDGET_FONTS.displayBold, fontSize: 22, color: p.text }}
+            maxLines={1}
           />
         </FlexWidget>
+        {squareAddButton(38)}
       </FlexWidget>
 
-      {/* One-tap smart presets */}
+      {/* 3 pill presets */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -305,19 +219,18 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
         }}
       >
         {snapshot.quickPresets.length > 0 ? (
-          snapshot.quickPresets.slice(0, 3).map((preset, idx) => (
+          snapshot.quickPresets.slice(0, 3).map((preset, idx, arr) => (
             <FlexWidget
               key={preset.key}
               style={{
                 flex: 1,
-                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
                 backgroundColor: p.surfaceMuted,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: p.border,
+                borderRadius: 999,
                 paddingHorizontal: 8,
-                paddingVertical: 6,
-                marginRight: idx < Math.min(3, snapshot.quickPresets.length) - 1 ? 6 : 0,
+                paddingVertical: 9,
+                marginRight: idx < arr.length - 1 ? 6 : 0,
               }}
               clickAction={WIDGET_CLICK_ACTIONS.logPreset}
               clickActionData={{
@@ -325,22 +238,10 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
                 amount: preset.amount,
                 category: preset.category,
               }}
-              accessibilityLabel={`One-tap log ${preset.description} ${formatCurrencyCompact(preset.amount, snapshot.currency)}`}
             >
-              <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <SvgWidget
-                  svg={buildDotSvg(preset.color, 6)}
-                  style={{ width: 6, height: 6, marginRight: 4 }}
-                />
-                <TextWidget
-                  text={`+${formatCurrencyCompact(preset.amount, snapshot.currency)}`}
-                  style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 11, color: p.text }}
-                  maxLines={1}
-                />
-              </FlexWidget>
               <TextWidget
-                text={preset.description}
-                style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 10, color: p.textDim }}
+                text={`${preset.description} ${formatCurrencyCompact(preset.amount, snapshot.currency)}`}
+                style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 11, color: p.text }}
                 maxLines={1}
                 truncate="END"
               />
@@ -350,22 +251,22 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
           <FlexWidget
             style={{
               width: 'match_parent',
+              alignItems: 'center',
               backgroundColor: p.surfaceMuted,
-              borderRadius: 12,
-              paddingHorizontal: 10,
-              paddingVertical: 8,
+              borderRadius: 999,
+              paddingVertical: 9,
             }}
           >
             <TextWidget
-              text="Log a few expenses to unlock 1-tap presets here"
-              style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 10, color: p.textDim }}
+              text="Log repeat expenses to unlock 1-tap presets"
+              style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 11, color: p.textDim }}
               maxLines={1}
             />
           </FlexWidget>
         )}
       </FlexWidget>
 
-      {/* Quick actions row */}
+      {/* 3 outlined shortcut buttons */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -377,50 +278,59 @@ export const QuickLogWidget: React.FC<QuickLogWidgetProps> = ({
           style={{
             flex: 1,
             alignItems: 'center',
-            backgroundColor: widgetTint(p.success, '1A'),
-            borderRadius: 10,
-            paddingVertical: 6,
-            marginRight: 5,
+            justifyContent: 'center',
+            backgroundColor: p.surface,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: p.border,
+            paddingVertical: 10,
+            marginRight: 6,
           }}
           clickAction="OPEN_URI"
           clickActionData={{ uri: WIDGET_URIS.addLent }}
         >
           <TextWidget
             text="+ Lent"
-            style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 10, color: p.successText }}
+            style={{ fontFamily: WIDGET_FONTS.textMedium, fontSize: 11, color: p.text }}
           />
         </FlexWidget>
         <FlexWidget
           style={{
             flex: 1,
             alignItems: 'center',
-            backgroundColor: widgetTint(p.danger, '1A'),
-            borderRadius: 10,
-            paddingVertical: 6,
-            marginRight: 5,
+            justifyContent: 'center',
+            backgroundColor: p.surface,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: p.border,
+            paddingVertical: 10,
+            marginRight: 6,
           }}
           clickAction="OPEN_URI"
           clickActionData={{ uri: WIDGET_URIS.addBorrowed }}
         >
           <TextWidget
             text="+ Borrowed"
-            style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 10, color: p.dangerText }}
+            style={{ fontFamily: WIDGET_FONTS.textMedium, fontSize: 11, color: p.text }}
           />
         </FlexWidget>
         <FlexWidget
           style={{
             flex: 1,
             alignItems: 'center',
-            backgroundColor: widgetTint(p.primary, '1A'),
-            borderRadius: 10,
-            paddingVertical: 6,
+            justifyContent: 'center',
+            backgroundColor: p.surface,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: p.border,
+            paddingVertical: 10,
           }}
           clickAction="OPEN_URI"
           clickActionData={{ uri: WIDGET_URIS.analytics }}
         >
           <TextWidget
             text="Analytics"
-            style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 10, color: p.primary }}
+            style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 11, color: p.primary }}
           />
         </FlexWidget>
       </FlexWidget>

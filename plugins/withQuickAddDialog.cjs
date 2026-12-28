@@ -101,18 +101,18 @@ class QuickAddExpenseActivity : Activity() {
     private lateinit var amountInput: EditText
     private lateinit var descInput: EditText
     private lateinit var errorText: TextView
-    private lateinit var dateSubtitle: TextView
+    private lateinit var categoryValueText: TextView
+    private lateinit var presetRowContainer: LinearLayout
+    private lateinit var chipScrollView: HorizontalScrollView
     private lateinit var chipsContainer: LinearLayout
-    private lateinit var todayPill: TextView
-    private lateinit var yesterdayPill: TextView
     private lateinit var rootContainer: FrameLayout
     private lateinit var sheetCard: LinearLayout
     private lateinit var backdropDrawable: ColorDrawable
 
     private var selectedCategory: String = "Other"
+    private var activePresetIndex: Int = -1
     private var categoryManuallySelected: Boolean = false
     private var selectedDateIso: String = ""
-    private var isTodaySelected: Boolean = true
     private var isFormattingAmount: Boolean = false
     private var isDismissing: Boolean = false
 
@@ -139,7 +139,7 @@ class QuickAddExpenseActivity : Activity() {
         palette = resolvePalette(settings.theme)
         selectedCategory = settings.categories.firstOrNull() ?: "Other"
         selectedDateIso = formatIsoDate(Calendar.getInstance())
-        isTodaySelected = true
+        activePresetIndex = -1
         categoryManuallySelected = false
         isDismissing = false
 
@@ -155,7 +155,7 @@ class QuickAddExpenseActivity : Activity() {
         palette = resolvePalette(settings.theme)
         selectedCategory = settings.categories.firstOrNull() ?: "Other"
         selectedDateIso = formatIsoDate(Calendar.getInstance())
-        isTodaySelected = true
+        activePresetIndex = -1
         categoryManuallySelected = false
         isDismissing = false
         buildUi()
@@ -220,37 +220,24 @@ class QuickAddExpenseActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val titleWrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
         val titleText = TextView(this).apply {
-            text = "Quick add expense"
+            text = "Quick add"
             setTextColor(palette.text)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
-        dateSubtitle = TextView(this).apply {
-            text = buildDateSubtitle()
-            setTextColor(palette.textDim)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        }
-        titleWrap.addView(titleText)
-        titleWrap.addView(dateSubtitle)
         header.addView(
-            titleWrap,
+            titleText,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
-
-        val closeBtn = TextView(this).apply {
-            text = "×"
-            gravity = Gravity.CENTER
-            contentDescription = "Close quick add"
-            setTextColor(palette.textMuted)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-            background = roundedDrawable(palette.surfaceLight, 999f)
-            setOnClickListener { dismissSilently() }
+        val fullFormLink = TextView(this).apply {
+            text = "Full form →"
+            setTextColor(palette.textDim)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(dp(8), dp(6), dp(4), dp(6))
+            setOnClickListener { openFullAppForm() }
         }
-        header.addView(closeBtn, LinearLayout.LayoutParams(dp(36), dp(36)))
+        header.addView(fullFormLink)
         sheetCard.addView(
             header,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -258,28 +245,42 @@ class QuickAddExpenseActivity : Activity() {
             }
         )
 
-        // Amount input row
-        val amountBox = LinearLayout(this).apply {
+        // Preset pills row (top 3 frequent expenses)
+        presetRowContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundedDrawable(palette.surfaceLight, 14f, palette.primary, 2)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
         }
-        val currencyView = TextView(this).apply {
-            text = settings.currency
-            setTextColor(palette.primary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setPadding(0, 0, dp(8), 0)
+        if (settings.presets.isNotEmpty()) {
+            val presetScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+            }
+            presetScroll.addView(presetRowContainer)
+            renderPresetChips()
+            sheetCard.addView(
+                presetScroll,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(14)
+                }
+            )
         }
+
+        // Amount label + input
+        val amountLabel = TextView(this).apply {
+            text = "Amount (\${settings.currency})"
+            setTextColor(palette.textDim)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(dp(2), 0, 0, dp(5))
+        }
+        sheetCard.addView(amountLabel)
+
         amountInput = EditText(this).apply {
-            hint = "0.00"
+            hint = "0"
             setHintTextColor(palette.textDim)
             setTextColor(palette.text)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            background = null
-            setPadding(0, dp(2), 0, dp(2))
+            background = roundedDrawable(palette.surfaceLight, 12f, palette.border, 1)
+            setPadding(dp(14), dp(11), dp(14), dp(11))
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             imeOptions = EditorInfo.IME_ACTION_NEXT
@@ -303,19 +304,18 @@ class QuickAddExpenseActivity : Activity() {
                         setSelection(cleaned.length)
                         isFormattingAmount = false
                     }
+                    if (activePresetIndex != -1) {
+                        activePresetIndex = -1
+                        renderPresetChips()
+                    }
                     if (errorText.visibility == View.VISIBLE) {
                         errorText.visibility = View.GONE
                     }
                 }
             })
         }
-        amountBox.addView(currencyView)
-        amountBox.addView(
-            amountInput,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        )
         sheetCard.addView(
-            amountBox,
+            amountInput,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
@@ -327,69 +327,15 @@ class QuickAddExpenseActivity : Activity() {
         }
         sheetCard.addView(errorText)
 
-        // Quick repeat preset chips (top 3 frequent expenses)
-        if (settings.presets.isNotEmpty()) {
-            val presetScroll = HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-            }
-            val presetRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            for (preset in settings.presets) {
-                val catColor = getCategoryColor(preset.category)
-                val pill = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    background = roundedDrawable(palette.surfaceLight, 999f, palette.border, 1)
-                    setPadding(dp(10), dp(6), dp(11), dp(6))
-                    setOnClickListener {
-                        val amtText = formatAmount(preset.amount)
-                        isFormattingAmount = true
-                        amountInput.setText(amtText)
-                        amountInput.setSelection(amtText.length)
-                        isFormattingAmount = false
-                        descInput.setText(preset.description)
-                        descInput.setSelection(preset.description.length)
-                        if (settings.categories.contains(preset.category)) {
-                            selectedCategory = preset.category
-                            categoryManuallySelected = true
-                            renderCategoryChips()
-                        }
-                        if (errorText.visibility == View.VISIBLE) {
-                            errorText.visibility = View.GONE
-                        }
-                    }
-                }
-                val dot = View(this).apply {
-                    background = roundedDrawable(catColor, 999f)
-                }
-                pill.addView(dot, LinearLayout.LayoutParams(dp(6), dp(6)).apply { marginEnd = dp(5) })
-                val label = TextView(this).apply {
-                    text = "\${preset.description} · \${settings.currency}\${formatAmount(preset.amount)}"
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(palette.textMuted)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                }
-                pill.addView(label)
-                presetRow.addView(
-                    pill,
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        marginEnd = dp(7)
-                    }
-                )
-            }
-            presetScroll.addView(presetRow)
-            sheetCard.addView(
-                presetScroll,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(10)
-                }
-            )
+        // Description label + input
+        val descLabel = TextView(this).apply {
+            text = "Description"
+            setTextColor(palette.textDim)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(dp(2), dp(12), 0, dp(5))
         }
+        sheetCard.addView(descLabel)
 
-        // Description input
         descInput = EditText(this).apply {
             hint = "What was this for? (optional)"
             setHintTextColor(palette.textDim)
@@ -421,6 +367,7 @@ class QuickAddExpenseActivity : Activity() {
                     )
                     if (matched != selectedCategory) {
                         selectedCategory = matched
+                        categoryValueText.text = selectedCategory
                         renderCategoryChips()
                     }
                 }
@@ -428,81 +375,69 @@ class QuickAddExpenseActivity : Activity() {
         }
         sheetCard.addView(
             descInput,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(10)
-            }
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
-        // Category chips
-        val chipScroll = HorizontalScrollView(this).apply {
+        // Category row (left label, right tappable selected value)
+        val catRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(14), dp(2), dp(6))
+            setOnClickListener {
+                chipScrollView.visibility =
+                    if (chipScrollView.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
+        }
+        val catLabel = TextView(this).apply {
+            text = "Category"
+            setTextColor(palette.textDim)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        }
+        categoryValueText = TextView(this).apply {
+            text = selectedCategory
+            setTextColor(palette.text)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        }
+        catRow.addView(
+            catLabel,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        catRow.addView(categoryValueText)
+        sheetCard.addView(catRow)
+
+        // Collapsible category chip picker (opens on tapping Category row)
+        chipScrollView = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
         }
         chipsContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(2), 0, dp(2))
+            setPadding(0, dp(4), 0, dp(4))
         }
-        chipScroll.addView(chipsContainer)
+        chipScrollView.addView(chipsContainer)
         sheetCard.addView(
-            chipScroll,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(12)
-            }
+            chipScrollView,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
         renderCategoryChips()
 
-        // Date selector + footer actions
-        val dateRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        todayPill = buildDatePill("Today") {
-            isTodaySelected = true
-            selectedDateIso = formatIsoDate(Calendar.getInstance())
-            updateDateUi()
-        }
-        yesterdayPill = buildDatePill("Yesterday") {
-            isTodaySelected = false
-            val cal = Calendar.getInstance()
-            cal.add(Calendar.DAY_OF_YEAR, -1)
-            selectedDateIso = formatIsoDate(cal)
-            updateDateUi()
-        }
-        dateRow.addView(
-            todayPill,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)).apply {
-                marginEnd = dp(8)
-            }
-        )
-        dateRow.addView(
-            yesterdayPill,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34))
-        )
-        sheetCard.addView(
-            dateRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(12)
-            }
-        )
-        updateDateUi()
-
+        // Equal-width Cancel + Save pill buttons
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val moreBtn = TextView(this).apply {
-            text = "More options"
-            setTextColor(palette.textMuted)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        val cancelBtn = TextView(this).apply {
+            text = "Cancel"
+            gravity = Gravity.CENTER
+            setTextColor(palette.text)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(dp(8), dp(10), dp(12), dp(10))
-            setOnClickListener { openFullAppForm() }
+            background = roundedDrawable(Color.TRANSPARENT, 999f, palette.border, 1)
+            minHeight = dp(48)
+            setOnClickListener { dismissSilently() }
         }
-        footer.addView(
-            moreBtn,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        )
-
         val saveBtn = TextView(this).apply {
             text = "Save"
             gravity = Gravity.CENTER
@@ -510,11 +445,17 @@ class QuickAddExpenseActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             background = roundedDrawable(palette.primary, 999f)
-            setPadding(dp(26), dp(11), dp(26), dp(11))
-            minHeight = dp(44)
+            minHeight = dp(48)
             setOnClickListener { saveExpenseAndFinish() }
         }
-        footer.addView(saveBtn)
+        footer.addView(
+            cancelBtn,
+            LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) }
+        )
+        footer.addView(
+            saveBtn,
+            LinearLayout.LayoutParams(0, dp(48), 1f)
+        )
         sheetCard.addView(
             footer,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -531,31 +472,50 @@ class QuickAddExpenseActivity : Activity() {
         setContentView(rootContainer)
     }
 
-    private fun buildDatePill(label: String, onClick: () -> Unit): TextView {
-        return TextView(this).apply {
-            text = label
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setPadding(dp(14), 0, dp(14), 0)
-            setOnClickListener { onClick() }
-        }
-    }
-
-    private fun updateDateUi() {
-        dateSubtitle.text = buildDateSubtitle()
-        applyDatePillStyle(todayPill, isTodaySelected)
-        applyDatePillStyle(yesterdayPill, !isTodaySelected)
-    }
-
-    private fun applyDatePillStyle(pill: TextView, active: Boolean) {
-        if (active) {
-            pill.setTextColor(palette.primary)
-            pill.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            pill.background = roundedDrawable(withAlpha(palette.primary, 0x22), 999f, palette.primary, 1)
-        } else {
-            pill.setTextColor(palette.textMuted)
-            pill.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            pill.background = roundedDrawable(palette.surfaceLight, 999f, palette.border, 1)
+    private fun renderPresetChips() {
+        presetRowContainer.removeAllViews()
+        settings.presets.forEachIndexed { idx, preset ->
+            val selected = idx == activePresetIndex
+            val pill = TextView(this).apply {
+                text = "\${preset.description} \${settings.currency}\${formatAmount(preset.amount)}"
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.create("sans-serif-medium", if (selected) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (selected) palette.onPrimary else palette.text)
+                background = if (selected) {
+                    roundedDrawable(palette.primary, 999f)
+                } else {
+                    roundedDrawable(palette.surfaceLight, 999f, palette.border, 1)
+                }
+                setPadding(dp(14), dp(9), dp(14), dp(9))
+                setOnClickListener {
+                    activePresetIndex = idx
+                    val amtText = formatAmount(preset.amount)
+                    isFormattingAmount = true
+                    amountInput.setText(amtText)
+                    amountInput.setSelection(amtText.length)
+                    isFormattingAmount = false
+                    descInput.setText(preset.description)
+                    descInput.setSelection(preset.description.length)
+                    if (settings.categories.contains(preset.category)) {
+                        selectedCategory = preset.category
+                        categoryManuallySelected = true
+                        categoryValueText.text = selectedCategory
+                        renderCategoryChips()
+                    }
+                    renderPresetChips()
+                    if (errorText.visibility == View.VISIBLE) {
+                        errorText.visibility = View.GONE
+                    }
+                }
+            }
+            presetRowContainer.addView(
+                pill,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    marginEnd = dp(8)
+                }
+            )
         }
     }
 
@@ -577,6 +537,8 @@ class QuickAddExpenseActivity : Activity() {
                 setOnClickListener {
                     selectedCategory = cat
                     categoryManuallySelected = true
+                    categoryValueText.text = selectedCategory
+                    chipScrollView.visibility = View.GONE
                     renderCategoryChips()
                 }
             }
@@ -990,13 +952,6 @@ class QuickAddExpenseActivity : Activity() {
                 handle = Color.parseColor("#CBD5E1"),
             )
         }
-    }
-
-    private fun buildDateSubtitle(): String {
-        val cal = Calendar.getInstance()
-        if (!isTodaySelected) cal.add(Calendar.DAY_OF_YEAR, -1)
-        val pretty = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(cal.time)
-        return if (isTodaySelected) "Today · \$pretty" else "Yesterday · \$pretty"
     }
 
     private fun roundedDrawable(

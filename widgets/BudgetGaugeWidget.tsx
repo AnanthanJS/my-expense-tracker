@@ -19,37 +19,38 @@ interface BudgetGaugeWidgetProps {
 export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
   snapshot,
   isDark,
-  width = 140,
-  height = 140,
+  width = 148,
+  height = 148,
 }) => {
   const p = getWidgetPalette(isDark);
   const ringColor = snapshot.overBudget
     ? p.danger
     : snapshot.budgetRatio >= 0.9
       ? p.warning
-      : p.primary;
-  const textColor = snapshot.overBudget
+      : p.success;
+  const amountColor = snapshot.overBudget
     ? p.dangerText
     : snapshot.budgetRatio >= 0.9
       ? p.warningText
       : p.text;
 
-  const ringSize = Math.max(66, Math.min(96, Math.min(width, height) - 48));
+  const ringSize = Math.max(76, Math.min(96, Math.min(width, height) - 52));
+  const rawPct = snapshot.budget > 0 ? Math.round((snapshot.monthSpent / snapshot.budget) * 100) : 0;
   const ringSvg = buildBudgetRingSvg(
     snapshot.budget > 0 ? snapshot.budgetRatio : 0,
     ringColor,
     p.surfaceMuted,
     ringSize,
-    9,
+    10,
   );
-  const plusSvg = buildPlusSvg(p.onPrimary, 12);
-  const pctText = snapshot.budget > 0 ? `${Math.round(snapshot.budgetRatio * 100)}%` : '—';
-  const bottomText =
+  const plusSvg = buildPlusSvg(p.onPrimary, 14);
+  const pctText = snapshot.budget > 0 ? `${rawPct}%` : '—';
+  const amountText =
     snapshot.budget > 0
-      ? snapshot.overBudget
-        ? `${formatCurrencyCompact(Math.abs(snapshot.remaining), snapshot.currency)} over`
-        : `${formatCurrencyCompact(snapshot.remaining, snapshot.currency)} left`
+      ? formatCurrencyCompact(Math.abs(snapshot.remaining), snapshot.currency)
       : formatCurrencyCompact(snapshot.monthSpent, snapshot.currency);
+  const subText =
+    snapshot.budget > 0 ? (snapshot.overBudget ? 'over' : 'left') : 'spent';
 
   return (
     <FlexWidget
@@ -60,37 +61,76 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
         borderRadius: 22,
         borderWidth: 1,
         borderColor: p.border,
-        padding: 12,
+        padding: 13,
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'space-between',
       }}
       clickAction="OPEN_URI"
       clickActionData={{ uri: WIDGET_URIS.home }}
-      accessibilityLabel={`Budget gauge ${pctText}, ${bottomText}`}
+      accessibilityLabel={`Budget gauge ${pctText}, ${amountText} ${subText}`}
     >
+      {/* Centered progress ring */}
+      <FlexWidget style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <OverlapWidget style={{ width: ringSize, height: ringSize }}>
+          <SvgWidget svg={ringSvg} style={{ width: ringSize, height: ringSize }} />
+          <FlexWidget
+            style={{
+              width: ringSize,
+              height: ringSize,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <TextWidget
+              text={pctText}
+              style={{
+                fontFamily: WIDGET_FONTS.displayBold,
+                fontSize: 20,
+                color: p.text,
+              }}
+              maxLines={1}
+            />
+          </FlexWidget>
+        </OverlapWidget>
+      </FlexWidget>
+
+      {/* Bottom row: amount left/over + square + button */}
       <FlexWidget
         style={{
           width: 'match_parent',
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'center',
+          marginTop: 6,
         }}
       >
-        <TextWidget
-          text="Budget"
-          style={{
-            fontFamily: WIDGET_FONTS.textSemiBold,
-            fontSize: 11,
-            color: p.textDim,
-          }}
-          maxLines={1}
-        />
+        <FlexWidget style={{ flexDirection: 'column', marginRight: 6 }}>
+          <TextWidget
+            text={amountText}
+            style={{
+              fontFamily: WIDGET_FONTS.displaySemiBold,
+              fontSize: 13,
+              color: amountColor,
+            }}
+            maxLines={1}
+          />
+          <TextWidget
+            text={subText}
+            style={{
+              fontFamily: WIDGET_FONTS.textRegular,
+              fontSize: 11,
+              color: p.textDim,
+            }}
+            maxLines={1}
+          />
+        </FlexWidget>
+
         <FlexWidget
           style={{
-            width: 24,
-            height: 24,
-            borderRadius: 999,
+            width: 34,
+            height: 34,
+            borderRadius: 11,
             backgroundColor: p.primary,
             alignItems: 'center',
             justifyContent: 'center',
@@ -99,57 +139,9 @@ export const BudgetGaugeWidget: React.FC<BudgetGaugeWidgetProps> = ({
           clickActionData={{ uri: WIDGET_URIS.quickAdd }}
           accessibilityLabel="Quick add expense"
         >
-          <SvgWidget svg={plusSvg} style={{ width: 12, height: 12 }} />
+          <SvgWidget svg={plusSvg} style={{ width: 14, height: 14 }} />
         </FlexWidget>
       </FlexWidget>
-
-      <OverlapWidget
-        style={{
-          width: ringSize,
-          height: ringSize,
-        }}
-      >
-        <SvgWidget svg={ringSvg} style={{ width: ringSize, height: ringSize }} />
-        <FlexWidget
-          style={{
-            width: ringSize,
-            height: ringSize,
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <TextWidget
-            text={pctText}
-            style={{
-              fontFamily: WIDGET_FONTS.displayBold,
-              fontSize: 16,
-              color: textColor,
-            }}
-            maxLines={1}
-          />
-          <TextWidget
-            text="used"
-            style={{
-              fontFamily: WIDGET_FONTS.textRegular,
-              fontSize: 9,
-              color: p.textDim,
-            }}
-            maxLines={1}
-          />
-        </FlexWidget>
-      </OverlapWidget>
-
-      <TextWidget
-        text={bottomText}
-        style={{
-          fontFamily: WIDGET_FONTS.textSemiBold,
-          fontSize: 11,
-          color: snapshot.overBudget ? p.dangerText : p.textMuted,
-        }}
-        maxLines={1}
-        truncate="END"
-      />
     </FlexWidget>
   );
 };

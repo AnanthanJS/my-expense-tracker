@@ -19,8 +19,12 @@ const MONTHS_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
+const MONTHS_FULL = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
-const WEEKDAYS_SINGLE = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAYS_TWO = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const WIDGET_SCHEME = 'expensetracker';
@@ -122,6 +126,7 @@ export interface WidgetLoanItem {
 
 export interface WidgetSnapshot {
   monthLabel: string;
+  monthName: string;
   currency: string;
   monthSpent: number;
   monthCount: number;
@@ -231,6 +236,11 @@ function relativeDateLabel(isoDate: string, todayISO: string, yesterdayISO: stri
   const clean = isoDate.split('T')[0];
   if (clean === todayISO) return 'Today';
   if (clean === yesterdayISO) return 'Yesterday';
+  const diff = daysUntil(clean, todayISO);
+  if (diff >= -6 && diff < -1) {
+    const d = parseExpenseDate(clean);
+    if (!Number.isNaN(d.getTime())) return WEEKDAYS_SHORT[d.getDay()];
+  }
   return formatDate(clean);
 }
 
@@ -240,12 +250,12 @@ function billDueLabel(nextDueDate: string, todayISO: string): {
   isDueToday: boolean;
 } {
   const diff = daysUntil(nextDueDate, todayISO);
-  if (diff < -1) return { label: `${Math.abs(diff)}d late`, isOverdue: true, isDueToday: false };
-  if (diff === -1) return { label: '1d late', isOverdue: true, isDueToday: false };
-  if (diff === 0) return { label: 'Today', isOverdue: false, isDueToday: true };
-  if (diff === 1) return { label: 'Tomorrow', isOverdue: false, isDueToday: false };
-  if (diff <= 7) return { label: `In ${diff}d`, isOverdue: false, isDueToday: false };
-  return { label: formatDate(nextDueDate), isOverdue: false, isDueToday: false };
+  if (diff < -1) return { label: `${Math.abs(diff)}d overdue`, isOverdue: true, isDueToday: false };
+  if (diff === -1) return { label: '1d overdue', isOverdue: true, isDueToday: false };
+  if (diff === 0) return { label: 'Due today', isOverdue: false, isDueToday: true };
+  if (diff === 1) return { label: 'Due tomorrow', isOverdue: false, isDueToday: false };
+  if (diff <= 7) return { label: `Due in ${diff} days`, isOverdue: false, isDueToday: false };
+  return { label: `Due ${formatDate(nextDueDate)}`, isOverdue: false, isDueToday: false };
 }
 
 export function buildWidgetSnapshot(
@@ -274,7 +284,7 @@ export function buildWidgetSnapshot(
     dayIndexByIso.set(iso, dayPoints.length);
     dayPoints.push({
       iso,
-      label: WEEKDAYS_SINGLE[dow],
+      label: WEEKDAYS_TWO[dow],
       shortName: WEEKDAYS_SHORT[dow],
       amount: 0,
       isToday: offset === 0,
@@ -476,6 +486,7 @@ export function buildWidgetSnapshot(
 
   return {
     monthLabel: `${MONTHS_SHORT[month]} ${year}`,
+    monthName: MONTHS_FULL[month],
     currency,
     monthSpent,
     monthCount,

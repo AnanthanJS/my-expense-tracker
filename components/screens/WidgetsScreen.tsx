@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { WidgetPreview } from 'react-native-android-widget';
-import { IconChevronLeft, IconLayoutGrid, IconPin } from '@tabler/icons-react-native';
+import { IconChevronLeft } from '@tabler/icons-react-native';
 import { GLASS, GUTTER, RADII, SPACING, TEXT, getElevation, tint } from '../../constants/theme';
 import { useApp } from '../../context/AppContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
@@ -26,53 +26,54 @@ interface WidgetCardConfig {
   subtitle: string;
   width: number;
   height: number;
+  isNew?: boolean;
 }
 
 const WIDGET_CARDS: WidgetCardConfig[] = [
   {
     name: 'MonthlySpendWidget',
     title: 'Monthly Spend',
-    subtitle:
-      '4×2 → 4×4 · Scales from compact budget bar to top categories, cashflow strip, 7-day chart & recent items.',
+    subtitle: 'Budget, categories, week',
     width: 312,
     height: 196,
   },
   {
     name: 'QuickLogWidget',
-    title: 'Quick Add & Smart Presets',
-    subtitle:
-      '2×1 → 4×2 · Resize wider/taller for 1-tap frequent expense presets and + Lent / + Borrowed / Analytics actions.',
+    title: 'Quick Add',
+    subtitle: 'Today and one-tap presets',
     width: 312,
     height: 140,
   },
   {
     name: 'LoansBillsWidget',
     title: 'Loans & Bills',
-    subtitle:
-      '4×2 → 4×4 · Switch All / Bills / Loans tabs inline and mark recurring bills paid without opening the app.',
+    subtitle: 'Mark bills paid',
     width: 312,
     height: 204,
   },
   {
     name: 'BudgetGaugeWidget',
     title: 'Budget Gauge',
-    subtitle: '2×2 · Circular progress ring showing % used, amount left, and quick-add button.',
+    subtitle: '2×2 progress ring',
     width: 150,
     height: 150,
+    isNew: true,
   },
   {
     name: 'RecentExpensesWidget',
     title: 'Recent Expenses',
-    subtitle: '4×3 · Live feed of your last 3–6 expenses and loans with relative dates.',
+    subtitle: 'Latest 3–6 entries',
     width: 312,
-    height: 196,
+    height: 224,
+    isNew: true,
   },
   {
     name: 'WeeklyChartWidget',
     title: 'Weekly Spend Chart',
-    subtitle: '4×2 · 7-day column chart with dashed average line, today highlight, and peak day.',
+    subtitle: '4×2, last 7 days',
     width: 312,
-    height: 150,
+    height: 148,
+    isNew: true,
   },
 ];
 
@@ -85,6 +86,7 @@ const WidgetsScreen: React.FC<WidgetsScreenProps> = ({ onBack }) => {
 
   const nativeAvailable = useMemo(() => isAndroidWidgetAvailable(), []);
   const [pinning, setPinning] = useState<WidgetName | null>(null);
+  const [expandedPreview, setExpandedPreview] = useState<WidgetName | null>(null);
 
   const snapshot = useMemo(
     () => buildWidgetSnapshot(expenses, recurringExpenses, settings, new Date()),
@@ -142,121 +144,139 @@ const WidgetsScreen: React.FC<WidgetsScreenProps> = ({ onBack }) => {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.maxWidth}>
-          <Text style={[styles.intro, { color: colors.textMuted }]}>
+          <Text style={[styles.intro, { color: colors.textDim }]}>
             {nativeAvailable
-              ? 'Preview all 6 live home-screen widgets below and pin them to your Android launcher. Stretch any widget to reveal extra charts and actions.'
+              ? 'Pin a widget, then resize it to see more.'
               : Platform.OS === 'android'
                 ? 'Widgets require the built Android APK or dev client (`npx expo run:android` / `eas build`), not Expo Go.'
                 : 'Android home-screen widgets are configured for your Android APK build.'}
           </Text>
 
-          {WIDGET_CARDS.map((card) => (
-            <View
-              key={card.name}
-              style={[
-                styles.card,
-                cardElevation,
-                { backgroundColor: glass.card, borderColor: glass.border },
-              ]}
-            >
-              <View style={styles.cardHeader}>
-                <View style={[styles.iconWrap, { backgroundColor: tint(colors.primary, '1A') }]}>
-                  <IconLayoutGrid size={18} color={colors.primary} strokeWidth={2} />
-                </View>
-                <View style={styles.cardTitleWrap}>
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>{card.title}</Text>
-                  <Text style={[styles.cardSub, { color: colors.textDim }]}>{card.subtitle}</Text>
-                </View>
-              </View>
-
-              {WidgetPreviewComp && (
-                <View
-                  style={[
-                    styles.previewBox,
-                    { backgroundColor: colors.surfaceLight, borderColor: glass.border },
-                  ]}
-                >
-                  <WidgetPreviewComp
-                    width={card.width}
-                    height={card.height}
-                    renderWidget={() => {
-                      switch (card.name) {
-                        case 'QuickLogWidget':
-                          return (
-                            <QuickLogWidget
-                              snapshot={snapshot}
-                              isDark={isDark}
-                              width={card.width}
-                              height={card.height}
-                            />
-                          );
-                        case 'LoansBillsWidget':
-                          return (
-                            <LoansBillsWidget
-                              snapshot={snapshot}
-                              isDark={isDark}
-                              height={card.height}
-                              activeTab="all"
-                            />
-                          );
-                        case 'BudgetGaugeWidget':
-                          return (
-                            <BudgetGaugeWidget
-                              snapshot={snapshot}
-                              isDark={isDark}
-                              width={card.width}
-                              height={card.height}
-                            />
-                          );
-                        case 'RecentExpensesWidget':
-                          return (
-                            <RecentExpensesWidget
-                              snapshot={snapshot}
-                              isDark={isDark}
-                              height={card.height}
-                            />
-                          );
-                        case 'WeeklyChartWidget':
-                          return (
-                            <WeeklyChartWidget
-                              snapshot={snapshot}
-                              isDark={isDark}
-                              width={card.width}
-                              height={card.height}
-                            />
-                          );
-                        case 'MonthlySpendWidget':
-                        default:
-                          return (
-                            <MonthlySpendWidget
-                              snapshot={snapshot}
-                              isDark={isDark}
-                              width={card.width}
-                              height={card.height}
-                            />
-                          );
-                      }
-                    }}
-                  />
-                </View>
-              )}
-
-              {nativeAvailable && (
+          {WIDGET_CARDS.map((card) => {
+            const isExpanded = expandedPreview === card.name;
+            return (
+              <View
+                key={card.name}
+                style={[
+                  styles.card,
+                  cardElevation,
+                  { backgroundColor: glass.card, borderColor: glass.border },
+                ]}
+              >
                 <PressableScale
-                  style={[styles.pinBtn, { backgroundColor: tint(colors.primary, '18') }]}
-                  disabled={pinning !== null}
-                  onPress={() => void handlePin(card.name, card.title)}
+                  style={styles.cardRow}
+                  onPress={() =>
+                    WidgetPreviewComp
+                      ? setExpandedPreview((prev) => (prev === card.name ? null : card.name))
+                      : undefined
+                  }
                   accessibilityRole="button"
-                  accessibilityLabel={`Add ${card.title} widget to home screen`}
+                  accessibilityLabel={`${card.title}. ${card.subtitle}. Tap to preview.`}
                 >
-                  <IconPin size={16} color={colors.primary} strokeWidth={2.2} />
-                  <Text style={[styles.pinBtnText, { color: colors.primary }]}>
-                    {pinning === card.name ? 'Requesting…' : 'Add to home screen'}
-                  </Text>
+                  <View style={styles.cardTitleWrap}>
+                    <View style={styles.titleRow}>
+                      <Text style={[styles.cardTitle, { color: colors.text }]}>{card.title}</Text>
+                      {card.isNew && (
+                        <View style={[styles.newBadge, { backgroundColor: colors.primary }]}>
+                          <Text style={[styles.newBadgeText, { color: colors.onPrimary }]}>New</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={[styles.cardSub, { color: colors.textDim }]}>{card.subtitle}</Text>
+                  </View>
+
+                  {nativeAvailable && (
+                    <PressableScale
+                      style={[
+                        styles.pinBtn,
+                        { backgroundColor: tint(colors.primary, '1C') },
+                      ]}
+                      disabled={pinning !== null}
+                      onPress={() => void handlePin(card.name, card.title)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Pin ${card.title} widget`}
+                    >
+                      <Text style={[styles.pinBtnText, { color: colors.primary }]}>
+                        {pinning === card.name ? '…' : 'Pin'}
+                      </Text>
+                    </PressableScale>
+                  )}
                 </PressableScale>
-              )}
-            </View>
-          ))}
+
+                {isExpanded && WidgetPreviewComp && (
+                  <View
+                    style={[
+                      styles.previewBox,
+                      { backgroundColor: colors.surfaceLight, borderColor: glass.border },
+                    ]}
+                  >
+                    <WidgetPreviewComp
+                      width={card.width}
+                      height={card.height}
+                      renderWidget={() => {
+                        switch (card.name) {
+                          case 'QuickLogWidget':
+                            return (
+                              <QuickLogWidget
+                                snapshot={snapshot}
+                                isDark={isDark}
+                                width={card.width}
+                                height={card.height}
+                              />
+                            );
+                          case 'LoansBillsWidget':
+                            return (
+                              <LoansBillsWidget
+                                snapshot={snapshot}
+                                isDark={isDark}
+                                height={card.height}
+                                activeTab="all"
+                              />
+                            );
+                          case 'BudgetGaugeWidget':
+                            return (
+                              <BudgetGaugeWidget
+                                snapshot={snapshot}
+                                isDark={isDark}
+                                width={card.width}
+                                height={card.height}
+                              />
+                            );
+                          case 'RecentExpensesWidget':
+                            return (
+                              <RecentExpensesWidget
+                                snapshot={snapshot}
+                                isDark={isDark}
+                                height={card.height}
+                              />
+                            );
+                          case 'WeeklyChartWidget':
+                            return (
+                              <WeeklyChartWidget
+                                snapshot={snapshot}
+                                isDark={isDark}
+                                width={card.width}
+                                height={card.height}
+                              />
+                            );
+                          case 'MonthlySpendWidget':
+                          default:
+                            return (
+                              <MonthlySpendWidget
+                                snapshot={snapshot}
+                                isDark={isDark}
+                                width={card.width}
+                                height={card.height}
+                              />
+                            );
+                        }
+                      }}
+                    />
+                  </View>
+                )}
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
     </View>
@@ -282,28 +302,37 @@ const styles = StyleSheet.create({
   headerTitle: { ...TEXT.heading, flex: 1 },
   content: { paddingHorizontal: GUTTER, paddingTop: SPACING.xs },
   maxWidth: { maxWidth: 640, width: '100%', alignSelf: 'center' },
-  intro: { ...TEXT.proseSm, marginBottom: SPACING.lg },
+  intro: { ...TEXT.prose, marginBottom: SPACING.lg },
   card: {
     borderRadius: RADII.lg,
     borderWidth: 1,
-    padding: SPACING.lg,
-    marginBottom: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md + 2,
+    marginBottom: SPACING.md,
     gap: SPACING.md,
   },
-  cardHeader: {
+  cardRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: SPACING.md,
   },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.sm,
+  cardTitleWrap: { flex: 1, gap: 3 },
+  titleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: SPACING.sm,
   },
-  cardTitleWrap: { flex: 1, gap: 2 },
   cardTitle: { ...TEXT.subheading },
+  newBadge: {
+    borderRadius: RADII.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  newBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
   cardSub: { ...TEXT.caption },
   previewBox: {
     borderRadius: RADII.md,
@@ -313,12 +342,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pinBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.sm,
-    minHeight: 44,
-    borderRadius: RADII.md,
+    minWidth: 68,
+    minHeight: 38,
+    borderRadius: RADII.pill,
     paddingHorizontal: SPACING.lg,
   },
   pinBtnText: { ...TEXT.buttonSm },

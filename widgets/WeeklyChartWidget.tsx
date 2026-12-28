@@ -2,12 +2,7 @@ import React from 'react';
 import { FlexWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
 import { formatCurrencyCompact } from '../utils/formatCurrency';
 import { WIDGET_URIS, type WidgetSnapshot } from '../utils/widgetSnapshot';
-import {
-  buildPlusSvg,
-  buildWeeklyBarChartSvg,
-  getWidgetPalette,
-  WIDGET_FONTS,
-} from './widgetTheme';
+import { buildWeeklyBarChartSvg, getWidgetPalette, WIDGET_FONTS } from './widgetTheme';
 
 interface WeeklyChartWidgetProps {
   snapshot: WidgetSnapshot;
@@ -23,14 +18,13 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
   height = 140,
 }) => {
   const p = getWidgetPalette(isDark);
-  const plusSvg = buildPlusSvg(p.onPrimary, 11);
-  const chartWidth = Math.max(180, Math.round(width - 28));
-  const chartHeight = height >= 180 ? 86 : 56;
+  const chartWidth = Math.max(180, Math.round(width - 32));
+  const chartHeight = Math.max(54, Math.min(72, height - 76));
   const chartSvg = buildWeeklyBarChartSvg(
     snapshot.last7Days,
-    p.primary,
-    snapshot.todayVsAllowance === 'over' ? p.danger : p.success,
     p.textDim,
+    snapshot.todayVsAllowance === 'over' ? p.danger : p.success,
+    p.textMuted,
     p.surfaceMuted,
     snapshot.weeklyAverage,
     chartWidth,
@@ -43,10 +37,10 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
         height: 'match_parent',
         width: 'match_parent',
         backgroundColor: p.surface,
-        borderRadius: 20,
+        borderRadius: 22,
         borderWidth: 1,
         borderColor: p.border,
-        padding: 13,
+        padding: 16,
         flexDirection: 'column',
         justifyContent: 'space-between',
       }}
@@ -54,6 +48,7 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
       clickActionData={{ uri: WIDGET_URIS.analytics }}
       accessibilityLabel={`Last 7 days spending ${formatCurrencyCompact(snapshot.weeklyTotal, snapshot.currency)}`}
     >
+      {/* Top row: total + 7 days | Peak day */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -62,48 +57,40 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
           alignItems: 'center',
         }}
       >
-        <FlexWidget style={{ flexDirection: 'column' }}>
-          <TextWidget
-            text="Last 7 Days"
-            style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 11, color: p.textDim }}
-            maxLines={1}
-          />
+        <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
           <TextWidget
             text={formatCurrencyCompact(snapshot.weeklyTotal, snapshot.currency)}
-            style={{ fontFamily: WIDGET_FONTS.displayBold, fontSize: 19, color: p.text }}
+            style={{
+              fontFamily: WIDGET_FONTS.displayBold,
+              fontSize: 22,
+              color: p.text,
+              marginRight: 7,
+            }}
+            maxLines={1}
+          />
+          <TextWidget
+            text="7 days"
+            style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 12, color: p.textDim }}
             maxLines={1}
           />
         </FlexWidget>
 
-        <FlexWidget
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: p.primary,
-            borderRadius: 999,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-          }}
-          clickAction="OPEN_URI"
-          clickActionData={{ uri: WIDGET_URIS.quickAdd }}
-          accessibilityLabel="Quick add expense"
-        >
-          <SvgWidget svg={plusSvg} style={{ width: 11, height: 11, marginRight: 4 }} />
-          <TextWidget
-            text="Add"
-            style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 11, color: p.onPrimary }}
-          />
-        </FlexWidget>
+        <TextWidget
+          text={snapshot.weeklyMaxDayLabel ? `Peak ${snapshot.weeklyMaxDayLabel.replace('(', '').replace(')', '')}` : 'No spend'}
+          style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 11, color: p.textDim }}
+          maxLines={1}
+        />
       </FlexWidget>
 
-      <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', marginVertical: 4 }}>
+      {/* 7-day bar chart with dashed average line */}
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', marginTop: 6 }}>
         <SvgWidget svg={chartSvg} style={{ width: 'match_parent', height: chartHeight }} />
         <FlexWidget
           style={{
             width: 'match_parent',
             flexDirection: 'row',
             justifyContent: 'space-between',
-            marginTop: 3,
+            marginTop: 4,
           }}
         >
           {snapshot.last7Days.map((day) => (
@@ -118,26 +105,6 @@ export const WeeklyChartWidget: React.FC<WeeklyChartWidgetProps> = ({
             />
           ))}
         </FlexWidget>
-      </FlexWidget>
-
-      <FlexWidget
-        style={{
-          width: 'match_parent',
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <TextWidget
-          text={`Avg ${formatCurrencyCompact(snapshot.weeklyAverage, snapshot.currency)}/day`}
-          style={{ fontFamily: WIDGET_FONTS.textRegular, fontSize: 10, color: p.textDim }}
-          maxLines={1}
-        />
-        <TextWidget
-          text={snapshot.weeklyMaxDayLabel ? `Peak: ${snapshot.weeklyMaxDayLabel}` : 'No spend'}
-          style={{ fontFamily: WIDGET_FONTS.textSemiBold, fontSize: 10, color: p.textMuted }}
-          maxLines={1}
-        />
       </FlexWidget>
     </FlexWidget>
   );
