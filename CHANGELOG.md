@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.4.1...v1.5.0) (2026-12-28)
+
+### Features
+
+* **widgets:** add native floating quick-add expense overlay dialog ([515f278](https://github.com/AnanthanJS/my-expense-tracker/commit/515f278533f0b4522e9607dcb2a56054bf6ae35a))
+
 ## [1.4.1](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.4.0...v1.4.1) (2026-12-23)
 
 ### Bug Fixes
