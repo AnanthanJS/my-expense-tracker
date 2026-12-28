@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.5.1...v1.6.0) (2026-12-28)
+
+### Features
+
+* **widgets:** add responsive layouts, background actions, and 3 new widgets ([2b7c737](https://github.com/AnanthanJS/my-expense-tracker/commit/2b7c737a44bcfd02ad32db695079e589f91e1965))
+
 ## [1.5.1](https://github.com/AnanthanJS/my-expense-tracker/compare/v1.5.0...v1.5.1) (2026-12-28)
 
 ### Bug Fixes
